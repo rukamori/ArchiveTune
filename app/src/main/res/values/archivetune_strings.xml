@@ -1165,4 +1165,22 @@
     <string name="media_notification_reset_done">Notification settings reset</string>
     <string name="media_notification_settings_load_failed">Couldn\'t load notification settings</string>
     <string name="media_notification_settings_save_failed">Couldn\'t save notification settings</string>
+    <string name="tempo_pitch_styles">Styles</string>
+    <string name="tempo_pitch_style_original">Original</string>
+    <string name="tempo_pitch_style_slowed">Slowed</string>
+    <string name="tempo_pitch_style_daycore">Daycore</string>
+    <string name="tempo_pitch_style_practice">Practice</string>
+    <string name="tempo_pitch_style_sped_up">Sped up</string>
+    <string name="tempo_pitch_style_nightcore">Nightcore</string>
+    <string name="tempo_pitch_style_chipmunk">Chipmunk</string>
+    <string name="tempo_pitch_style_deep">Deep voice</string>
+    <string name="tempo_pitch_tape_mode">Tape mode</string>
+    <string name="tempo_pitch_tape_mode_description">Pitch moves with tempo, like a record played faster or slower</string>
+    <string name="tempo_pitch_plays_in">Plays in %1$s</string>
+    <string name="tempo_pitch_decrease_tempo">Decrease tempo</string>
+    <string name="tempo_pitch_increase_tempo">Increase tempo</string>
+    <string name="tempo_pitch_decrease_pitch">Decrease pitch</string>
+    <string name="tempo_pitch_increase_pitch">Increase pitch</string>
+    <string name="tempo_pitch_mode_semitones">Semitones</string>
+    <string name="tempo_pitch_mode_multiplier">Multiplier</string>
 </resources>

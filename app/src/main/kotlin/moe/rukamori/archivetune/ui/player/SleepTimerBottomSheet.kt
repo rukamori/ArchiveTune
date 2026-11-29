@@ -11,17 +11,9 @@ package moe.rukamori.archivetune.ui.player
 
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -60,10 +52,8 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -99,7 +88,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,6 +103,7 @@ import moe.rukamori.archivetune.constants.SleepTimerFadeOutKey
 import moe.rukamori.archivetune.constants.SleepTimerFinishSongKey
 import moe.rukamori.archivetune.playback.SleepTimer
 import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
+import moe.rukamori.archivetune.ui.component.RollingText
 import moe.rukamori.archivetune.utils.rememberPreference
 import java.util.Date
 import kotlin.math.PI
@@ -486,7 +475,7 @@ private fun SleepTimerDial(
         ) {
             RollingText(
                 text = "%d".format(minutes),
-                order = minutes,
+                order = minutes.toFloat(),
                 style =
                     MaterialTheme.typography.displayLarge.copy(
                         fontWeight = FontWeight.Black,
@@ -565,7 +554,7 @@ private fun SleepTimerStopsAt(
         }
         RollingText(
             text = endTime,
-            order = minutes,
+            order = minutes.toFloat(),
             style = labelStyle.copy(fontWeight = FontWeight.Bold),
             color = colors.primary,
         )
@@ -690,59 +679,6 @@ private fun SleepTimerOptionRow(
                 checked = checked,
                 onCheckedChange = null,
             )
-        }
-    }
-}
-
-@Immutable
-private data class RollingGlyph(
-    val char: Char,
-    val order: Int,
-)
-
-@Composable
-private fun RollingText(
-    text: String,
-    order: Int,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val motion = MaterialTheme.motionScheme
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            modifier
-                .animateContentSize(motion.fastSpatialSpec())
-                .clipToBounds(),
-    ) {
-        val length = text.length
-        text.forEachIndexed { index, char ->
-            key(length - index) {
-                AnimatedContent(
-                    targetState = RollingGlyph(char, order),
-                    contentKey = { it.char },
-                    transitionSpec = {
-                        val rising = targetState.order >= initialState.order
-                        (
-                            slideInVertically(motion.defaultSpatialSpec()) { height -> if (rising) height else -height } +
-                                fadeIn(motion.defaultEffectsSpec())
-                        ) togetherWith (
-                            slideOutVertically(motion.fastSpatialSpec()) { height -> if (rising) -height else height } +
-                                fadeOut(motion.fastEffectsSpec())
-                        ) using SizeTransform(clip = true)
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "sleepTimerRollingGlyph",
-                ) { glyph ->
-                    Text(
-                        text = glyph.char.toString(),
-                        style = style,
-                        color = color,
-                        maxLines = 1,
-                    )
-                }
-            }
         }
     }
 }
