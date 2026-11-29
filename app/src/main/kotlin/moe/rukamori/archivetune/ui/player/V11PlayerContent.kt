@@ -529,7 +529,7 @@ private fun V11ArtworkStage(
     val pauseLabel = stringResource(R.string.player_pause)
     val playStateLabel = stringResource(if (isPlaying) R.string.player_state_playing else R.string.player_state_paused)
     val ambientShape = MaterialShapes.Cookie12Sided.toShape()
-    val lyricsArtworkMorph = LocalLyricsArtworkMorph.current
+    val artworkMorph = LocalPlayerArtworkMorph.current
 
     Box(contentAlignment = Alignment.Center) {
         Box(
@@ -574,11 +574,11 @@ private fun V11ArtworkStage(
                             rotationZ = if (animationsDisabled) 0f else drag / artSize.toPx() * 10f
                             scaleX = cardScale
                             scaleY = cardScale
-                            shadowElevation = if (lyricsArtworkMorph?.isFlightActive == true) 0f else 20.dp.toPx()
+                            shadowElevation = if (artworkMorph?.isPlayerArtworkHidden == true) 0f else 20.dp.toPx()
                             this.shape = shape
                             clip = true
-                        }.lyricsArtworkMorphSource(
-                            morph = lyricsArtworkMorph,
+                        }.playerArtworkMorph(
+                            morph = artworkMorph,
                             cornerRadius = cardCorner,
                             imageUrl = shown.artworkUrl,
                             enabled = shown.key.id == frame.key.id,
