@@ -983,6 +983,11 @@
     <string name="custom_large_text">Custom Large Text</string>
     <string name="small_image">Small Image</string>
     <string name="small_image_custom_url">Small image custom URL</string>
+    <string name="discord_image_pick_from_device">Choose image from device</string>
+    <string name="discord_image_pick_from_device_desc">Uploads the image to catbox.moe so Discord can display it</string>
+    <string name="discord_image_uploading">Uploading image…</string>
+    <string name="discord_image_upload_success">Image uploaded and set as custom image</string>
+    <string name="discord_image_upload_failed">Couldn\'t upload the image. Try again.</string>
     <string name="discord_presence_online">Online</string>
     <string name="discord_presence_do_not_disturb">Do Not Disturb</string>
     <string name="discord_presence_idle">Idle</string>
