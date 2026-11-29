@@ -927,7 +927,7 @@ private fun AppleMusicTrackHeader(
         remember(mediaMetadata.id, mediaMetadata.artists) {
             mediaMetadata.artists.joinToString { it.name }
         }
-    val morph = LocalLyricsArtworkMorph.current
+    val morph = LocalPlayerArtworkMorph.current
     val headerTextEntrance =
         Modifier.lyricsStageEntrance(transitionProgress, HEADER_STAGE_START, HEADER_STAGE_END, HeaderTextStageTravel)
 
@@ -941,12 +941,12 @@ private fun AppleMusicTrackHeader(
                     .size(58.dp)
                     .graphicsLayer {
                         alpha =
-                            if (morph?.sourceBounds != null) {
+                            if (morph?.playerBounds != null) {
                                 1f
                             } else {
                                 lyricsStagedProgress(transitionProgress(), HEADER_STAGE_START, HEADER_STAGE_END)
                             }
-                    }.lyricsArtworkMorphTarget(morph, HeaderArtworkCornerRadius)
+                    }.lyricsHeaderArtworkMorph(morph, HeaderArtworkCornerRadius)
                     .clip(RoundedCornerShape(HeaderArtworkCornerRadius))
                     .background(foregroundColor.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,

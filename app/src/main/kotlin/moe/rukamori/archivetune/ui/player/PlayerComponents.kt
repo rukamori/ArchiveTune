@@ -2671,8 +2671,8 @@ private fun V8Artwork(
         modifier =
             Modifier
                 .size(size)
-                .lyricsArtworkMorphSource(
-                    morph = LocalLyricsArtworkMorph.current,
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
                     cornerRadius = 8.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(8.dp))
@@ -3729,8 +3729,8 @@ private fun V9Artwork(
         modifier =
             modifier
                 .then(baseModifier)
-                .lyricsArtworkMorphSource(
-                    morph = LocalLyricsArtworkMorph.current,
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
                     cornerRadius = 36.dp,
                     imageUrl = artworkUrl,
                 ).clip(RoundedCornerShape(36.dp))
@@ -5066,8 +5066,8 @@ private fun EditorialDieCutArt(
                     scaleX = artScale
                     scaleY = artScale
                 }
-                .lyricsArtworkMorphSource(
-                    morph = LocalLyricsArtworkMorph.current,
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
                     cornerRadius = artSize / 2,
                     imageUrl = artworkUrl,
                 )

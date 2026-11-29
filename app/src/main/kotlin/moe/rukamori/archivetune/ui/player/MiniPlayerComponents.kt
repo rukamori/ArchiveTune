@@ -88,6 +88,7 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 private val MiniPlayerTransportButtonSpacing = 4.dp
+private val MiniPlayerArtworkSize = 42.dp
 
 @Immutable
 data class MiniPlayerContentColors(
@@ -360,7 +361,7 @@ private fun MiniPlayerArtwork(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(42.dp)
+                    .size(MiniPlayerArtworkSize)
                     .clip(CircleShape)
                     .background(colors.artworkContainer)
                     .border(
@@ -382,7 +383,14 @@ private fun MiniPlayerArtwork(
                     model = thumbnailSwapState.displayUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .miniPlayerArtworkMorph(
+                                morph = LocalPlayerArtworkMorph.current,
+                                cornerRadius = MiniPlayerArtworkSize / 2,
+                                imageUrl = thumbnailSwapState.displayUrl,
+                            ),
                 )
             } else {
                 Image(

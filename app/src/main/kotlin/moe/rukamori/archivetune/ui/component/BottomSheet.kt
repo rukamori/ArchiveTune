@@ -90,6 +90,7 @@ fun BottomSheet(
     onDismiss: (() -> Unit)? = null,
     onCollapsedContentClick: (() -> Unit)? = null,
     backHandlerEnabled: Boolean = true,
+    overlayContent: @Composable BoxScope.() -> Unit = {},
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -146,6 +147,8 @@ fun BottomSheet(
                 content = collapsedContent,
             )
         }
+
+        overlayContent()
     }
 }
 

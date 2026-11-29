@@ -996,7 +996,13 @@ fun BottomSheetPlayer(
     var isLyricsScreenVisible by rememberSaveable {
         mutableStateOf(false)
     }
-    val lyricsArtworkMorph = remember { LyricsArtworkMorphState(initiallyVisible = isLyricsScreenVisible) }
+    val playerArtworkMorph =
+        remember(state) {
+            PlayerArtworkMorphState(
+                initialLyricsVisible = isLyricsScreenVisible,
+                sheetProgress = { state.progress },
+            )
+        }
     val openQueue =
         remember(state, queueViewModel) {
             {
@@ -1043,7 +1049,7 @@ fun BottomSheetPlayer(
         }
     }
 
-    CompositionLocalProvider(LocalLyricsArtworkMorph provides lyricsArtworkMorph) {
+    CompositionLocalProvider(LocalPlayerArtworkMorph provides playerArtworkMorph) {
         BottomSheet(
             state = state,
             modifier =
@@ -1190,6 +1196,9 @@ fun BottomSheetPlayer(
                 playerConnection.service.stopAndClearPlayback(clearPersistentState = true)
             },
             backHandlerEnabled = false,
+            overlayContent = {
+                PlayerSheetArtworkFlight(morph = playerArtworkMorph)
+            },
             collapsedContent = {
                 MiniPlayer(
                     position = position,
@@ -2025,7 +2034,7 @@ fun BottomSheetPlayer(
                     onLyricsSyncOffsetChange = { lyricsSyncOffsetViewModel.setOffset(metadata.id, it) },
                     onDismiss = { isLyricsScreenVisible = false },
                     onQueueClick = openQueue,
-                    morph = lyricsArtworkMorph,
+                    morph = playerArtworkMorph,
                 )
             }
 
@@ -2102,15 +2111,15 @@ private fun MikoLyricsTransition(
     onLyricsSyncOffsetChange: (Int) -> Unit,
     onDismiss: () -> Unit,
     onQueueClick: () -> Unit,
-    morph: LyricsArtworkMorphState,
+    morph: PlayerArtworkMorphState,
     modifier: Modifier = Modifier,
 ) {
     val animationsDisabled = LocalAnimationsDisabled.current
     LaunchedEffect(visible, animationsDisabled) {
-        morph.animateVisibility(visible = visible, animationsDisabled = animationsDisabled)
+        morph.animateLyricsVisibility(visible = visible, animationsDisabled = animationsDisabled)
     }
 
-    if (visible || morph.isEngaged) {
+    if (visible || morph.isLyricsEngaged) {
         var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
         Box(
             modifier =
@@ -2132,7 +2141,7 @@ private fun MikoLyricsTransition(
                 onLyricsSyncOffsetChange = onLyricsSyncOffsetChange,
                 onQueueClick = onQueueClick,
                 backHandlerEnabled = backHandlerEnabled,
-                transitionProgress = { morph.progress.value.coerceIn(0f, 1f) },
+                transitionProgress = { morph.lyricsProgress.value.coerceIn(0f, 1f) },
             )
             LyricsArtworkFlight(
                 morph = morph,

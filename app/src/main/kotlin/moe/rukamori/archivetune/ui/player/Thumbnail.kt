@@ -158,7 +158,7 @@ fun Thumbnail(
     val (backdropBlurAmount) = rememberPreference(BackdropBlurAmountKey, defaultValue = 60)
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
-    val lyricsArtworkMorph = LocalLyricsArtworkMorph.current
+    val artworkMorph = LocalPlayerArtworkMorph.current
 
     // Player background style for consistent theming
     val playerBackground by rememberEnumPreference(
@@ -479,8 +479,8 @@ fun Thumbnail(
                                         modifier =
                                             Modifier
                                                 .fillMaxSize()
-                                                .lyricsArtworkMorphSource(
-                                                    morph = lyricsArtworkMorph,
+                                                .playerArtworkMorph(
+                                                    morph = artworkMorph,
                                                     cornerRadius = thumbnailCornerRadius.dp,
                                                     imageUrl = displayUrl,
                                                     enabled = shouldUseCanvas,
