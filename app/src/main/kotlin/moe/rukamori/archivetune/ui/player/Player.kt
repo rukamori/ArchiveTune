@@ -9,15 +9,9 @@
 
 package moe.rukamori.archivetune.ui.player
 
-import android.content.Context
-import android.database.ContentObserver
 import android.graphics.Bitmap
-import android.media.AudioManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -66,11 +60,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -218,89 +210,10 @@ import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 private const val SeekbarSettleToleranceMs = 1_500L
 private const val V8BackdropArtworkSizePx = 1_024
-
-@Stable
-internal class DeviceMusicVolumeController(
-    private val audioManager: AudioManager,
-) {
-    private var minVolume by mutableIntStateOf(readMinVolume())
-    private var maxVolume by mutableIntStateOf(readMaxVolume())
-    var volumeFraction by mutableFloatStateOf(readVolumeFraction())
-        private set
-
-    fun refresh() {
-        minVolume = readMinVolume()
-        maxVolume = readMaxVolume()
-        volumeFraction = readVolumeFraction()
-    }
-
-    @JvmName("setDeviceMusicVolumeFraction")
-    fun setVolumeFraction(fraction: Float) {
-        val safeFraction = fraction.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: volumeFraction
-        val volumeRange = (maxVolume - minVolume).coerceAtLeast(1)
-        val targetVolume =
-            (minVolume + (safeFraction * volumeRange).roundToInt())
-                .coerceIn(minVolume, maxVolume)
-
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
-        refresh()
-    }
-
-    private fun readVolumeFraction(): Float {
-        val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-        val volumeRange = (maxVolume - minVolume).coerceAtLeast(1)
-        return ((currentVolume - minVolume).toFloat() / volumeRange.toFloat()).coerceIn(0f, 1f)
-    }
-
-    private fun readMaxVolume(): Int {
-        val streamMinVolume = readMinVolume()
-        return audioManager
-            .getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            .coerceAtLeast(streamMinVolume + 1)
-    }
-
-    private fun readMinVolume(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
-        } else {
-            0
-        }
-}
-
-@Composable
-internal fun rememberDeviceMusicVolumeController(): DeviceMusicVolumeController {
-    val context = LocalContext.current
-    val audioManager =
-        remember(context) {
-            context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        }
-    val controller =
-        remember(audioManager) {
-            DeviceMusicVolumeController(audioManager)
-        }
-
-    DisposableEffect(context, controller) {
-        val observer =
-            object : ContentObserver(Handler(Looper.getMainLooper())) {
-                override fun onChange(selfChange: Boolean) {
-                    controller.refresh()
-                }
-            }
-        val contentResolver = context.applicationContext.contentResolver
-        contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, observer)
-        controller.refresh()
-        onDispose {
-            contentResolver.unregisterContentObserver(observer)
-        }
-    }
-
-    return controller
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -441,10 +354,24 @@ fun BottomSheetPlayer(
     val currentFormat by playerConnection.currentFormat.collectAsState(initial = null)
     val queue by playerConnection.queue.collectAsState()
     val deviceMusicVolumeController = rememberDeviceMusicVolumeController()
+    val volumeProvider =
+        remember(deviceMusicVolumeController) {
+            { deviceMusicVolumeController.volumeFraction }
+        }
+    val isVolumeDraggingProvider =
+        remember(deviceMusicVolumeController) {
+            { deviceMusicVolumeController.isDragging }
+        }
     val onPlayerVolumeChange =
         remember(deviceMusicVolumeController) {
             { volume: Float ->
-                deviceMusicVolumeController.setVolumeFraction(volume)
+                deviceMusicVolumeController.onVolumeChange(volume)
+            }
+        }
+    val onPlayerVolumeChangeFinished =
+        remember(deviceMusicVolumeController) {
+            {
+                deviceMusicVolumeController.onVolumeChangeFinished()
             }
         }
 
@@ -1507,9 +1434,13 @@ fun BottomSheetPlayer(
                             state = immersivePlayerState,
                             disableBlur = disableBlur,
                             backdropBlurAmount = backdropBlurAmount,
+                            volumeProvider = volumeProvider,
+                            isVolumeDraggingProvider = isVolumeDraggingProvider,
                             showVolumeBar = showPlayerVolumeBar,
                             showCodecOnPlayer = showCodecOnPlayer,
                             contentBottomPadding = queueCollapsedHeight,
+                            onVolumeChange = onPlayerVolumeChange,
+                            onVolumeChangeFinished = onPlayerVolumeChangeFinished,
                             onAction = immersivePlayerViewModel::onAction,
                             modifier =
                                 Modifier
@@ -1545,7 +1476,8 @@ fun BottomSheetPlayer(
                                     sliderPosition = sliderPosition,
                                     position = position,
                                     duration = duration,
-                                    volume = deviceMusicVolumeController.volumeFraction,
+                                    volumeProvider = volumeProvider,
+                                    isVolumeDraggingProvider = isVolumeDraggingProvider,
                                     showVolumeBar = showPlayerVolumeBar,
                                     playerConnection = playerConnection,
                                     navController = navController,
@@ -1559,6 +1491,7 @@ fun BottomSheetPlayer(
                                     onSliderValueChange = onSliderValueChange,
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
                                     onVolumeChange = onPlayerVolumeChange,
+                                    onVolumeChangeFinished = onPlayerVolumeChangeFinished,
                                     landscape = true,
                                     modifier =
                                         Modifier
@@ -1803,9 +1736,13 @@ fun BottomSheetPlayer(
                             state = immersivePlayerState,
                             disableBlur = disableBlur,
                             backdropBlurAmount = backdropBlurAmount,
+                            volumeProvider = volumeProvider,
+                            isVolumeDraggingProvider = isVolumeDraggingProvider,
                             showVolumeBar = showPlayerVolumeBar,
                             showCodecOnPlayer = showCodecOnPlayer,
                             contentBottomPadding = queueCollapsedHeight,
+                            onVolumeChange = onPlayerVolumeChange,
+                            onVolumeChangeFinished = onPlayerVolumeChangeFinished,
                             onAction = immersivePlayerViewModel::onAction,
                             modifier =
                                 Modifier
@@ -1841,7 +1778,8 @@ fun BottomSheetPlayer(
                                     sliderPosition = sliderPosition,
                                     position = position,
                                     duration = duration,
-                                    volume = deviceMusicVolumeController.volumeFraction,
+                                    volumeProvider = volumeProvider,
+                                    isVolumeDraggingProvider = isVolumeDraggingProvider,
                                     showVolumeBar = showPlayerVolumeBar,
                                     playerConnection = playerConnection,
                                     navController = navController,
@@ -1855,6 +1793,7 @@ fun BottomSheetPlayer(
                                     onSliderValueChange = onSliderValueChange,
                                     onSliderValueChangeFinished = onSliderValueChangeFinished,
                                     onVolumeChange = onPlayerVolumeChange,
+                                    onVolumeChangeFinished = onPlayerVolumeChangeFinished,
                                     modifier =
                                         Modifier
                                             .fillMaxSize()
