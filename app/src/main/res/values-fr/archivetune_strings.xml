@@ -193,9 +193,7 @@
     <string name="clear_canvas_cache_dialog">Êtes-vous sûr de vouloir effacer tout le contenu mis en cache ?</string>
     <string name="playlist_private_title">Cette playlist était privée</string>
     <string name="playlist_private_desc">Vous n\'avez pas accès à cette playlist.</string>
-    <string name="audio_crossfade_title">Fondu enchaîné</string>
     <string name="audio_crossfade_description">Assurez une transition fluide entre les titres en atténuant progressivement la fin de chaque titre.</string>
-    <string name="audio_crossfade_dialog_title">Durée du fondu enchaîné</string>
     <string name="show_home_category_chips_desc">Afficher les icônes de filtrage par catégorie sur l\'écran d\'accueil</string>
     <string name="show_home_category_chips">Afficher les icônes de catégorie d\'accueil</string>
     <string name="player_design_v6">Expressif</string>

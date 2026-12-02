@@ -377,9 +377,7 @@
         <item quantity="many">%d segundos</item>
         <item quantity="other">%d segundos</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Sobrepor a próxima música enquanto a música atual desaparece.</string>
-    <string name="audio_crossfade_dialog_title">Duração do crossfade</string>
     <string name="audio_crossfade_seconds">%1$s s</string>
     <string name="crossfade_gapless_title">Ignorar álbuns sem intervalo</string>
     <string name="crossfade_gapless_description">Não aplicar crossfade em músicas consecutivas do mesmo álbum.</string>

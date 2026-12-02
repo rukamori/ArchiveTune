@@ -186,9 +186,7 @@
         <item quantity="many">%d секунд</item>
         <item quantity="other">%d секунд</item>
     </plurals>
-    <string name="audio_crossfade_title">Плавний перехід</string>
     <string name="audio_crossfade_description">Плавний перехід між піснями за допомогою плавного затихання та наростання звуку.</string>
-    <string name="audio_crossfade_dialog_title">Тривалість переходу</string>
     <string name="settings_section_player_content">Плеєр і контент</string>
     <string name="year_in_music">Рік у музиці</string>
     <string name="top_artists">Топ виконавців</string>

@@ -253,9 +253,7 @@
     <string name="playlist_private_desc">Non hai accesso a questa playlist.</string>
     <string name="empty_album">Album vuoto</string>
     <string name="empty_album_desc">Questo album non contiene alcun brano</string>
-    <string name="audio_crossfade_title">Sfumatura</string>
     <string name="audio_crossfade_description">Passa da un brano all\'altro sfumando tra i due.</string>
-    <string name="audio_crossfade_dialog_title">Durata sfumatura</string>
     <string name="audio_crossfade_seconds">%1$s s</string>
     <string name="crossfade_gapless_title">Sfumatura senza sovrapposizione</string>
     <string name="crossfade_gapless_description">Sfuma senza sovrapporre i due brani.</string>

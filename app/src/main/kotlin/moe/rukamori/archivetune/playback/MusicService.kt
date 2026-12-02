@@ -199,6 +199,8 @@ import moe.rukamori.archivetune.constants.ScrobbleDelaySecondsKey
 import moe.rukamori.archivetune.constants.ScrobbleMinSongDurationKey
 import moe.rukamori.archivetune.constants.ShowLyricsKey
 import moe.rukamori.archivetune.constants.SkipSilenceKey
+import moe.rukamori.archivetune.constants.SmartMixSmartTimingKey
+import moe.rukamori.archivetune.constants.SmartMixStyleKey
 import moe.rukamori.archivetune.constants.SleepTimerFadeOutKey
 import moe.rukamori.archivetune.constants.SleepTimerFinishSongKey
 import moe.rukamori.archivetune.constants.SmartTrimmerKey
@@ -330,6 +332,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.seconds
 
@@ -668,13 +671,21 @@ class MusicService :
     private var crossfadeEnabled = false
     private var crossfadeDurationMs = 0L
     private var crossfadeGapless = false
+    private var crossfadeStyle = SmartMixStyle.SMOOTH
+    private var crossfadeSmartTiming = true
     private var crossfadeSuppressedMediaId: String? = null
     private var crossfadeHandler: CrossfadeHandler? = null
+    private var effectiveSkipSilence = false
+    private val smartMixProcessors = java.util.WeakHashMap<ExoPlayer, SmartMixAudioProcessor>()
+    private val _smartMixStatus = MutableStateFlow<SmartMixStatus>(SmartMixStatus.Off)
+    val smartMixStatus = _smartMixStatus.asStateFlow()
 
     private data class CrossfadeConfig(
         val enabled: Boolean,
         val durationSeconds: Float,
         val gapless: Boolean,
+        val style: SmartMixStyle,
+        val smartTiming: Boolean,
     )
 
     private data class DiscordSyncRequest(
@@ -1324,6 +1335,9 @@ class MusicService :
                 activatePlayer = ::activateCrossfadePlayer,
                 releasePlayer = ::releaseCrossfadePlayer,
                 volumeFor = { mediaId -> currentEffectivePlayerVolumeForMediaId(mediaId).coerceIn(0f, maxSafeGainFactor) },
+                processorFor = { target -> smartMixProcessors[target] },
+                skipSilencePreference = { effectiveSkipSilence },
+                onMixProgress = ::onSmartMixProgress,
                 onFadeFinished = ::onCrossfadeFinished,
                 onAbandoned = ::onCrossfadeAbandoned,
             )
@@ -1569,6 +1583,7 @@ class MusicService :
             skipSilence && !dacClaimed
         }.distinctUntilChanged()
             .collectLatest(scope) {
+                effectiveSkipSilence = it
                 localPlayer.skipSilenceEnabled = it
             }
 
@@ -1660,6 +1675,8 @@ class MusicService :
                 enabled = enabled && togetherState is moe.rukamori.archivetune.together.TogetherSessionState.Idle,
                 durationSeconds = durationSeconds,
                 gapless = gapless,
+                style = prefs[SmartMixStyleKey].toEnum(SmartMixStyle.SMOOTH),
+                smartTiming = prefs[SmartMixSmartTimingKey] ?: true,
             )
         }.distinctUntilChanged()
             .collectLatest(scope) { config ->
@@ -1672,6 +1689,8 @@ class MusicService :
                         .roundToLong()
                         .coerceAtLeast(0L)
                 crossfadeGapless = config.gapless
+                crossfadeStyle = config.style
+                crossfadeSmartTiming = config.smartTiming
                 if (crossfadeEnabled && crossfadeDurationMs > 0L) {
                     scheduleCrossfade()
                 } else {
@@ -2985,7 +3004,37 @@ class MusicService :
 
     private fun scheduleCrossfade() {
         if (!::player.isInitialized) return
-        crossfadeHandler?.schedule(resolveCrossfadePlan())
+        val plan = resolveCrossfadePlan()
+        crossfadeHandler?.schedule(plan)
+        publishSmartMixStatus(plan)
+    }
+
+    private fun publishSmartMixStatus(plan: CrossfadePlan?) {
+        if (crossfadeHandler?.isFading == true) return
+        _smartMixStatus.value =
+            when {
+                !crossfadeEnabled || crossfadeDurationMs <= 0L -> SmartMixStatus.Off
+                plan != null ->
+                    SmartMixStatus.Queued(
+                        outgoing = plan.outgoingTrack,
+                        incoming = plan.incomingTrack,
+                        fadeDurationMs = plan.fadeDurationMs,
+                    )
+                else -> SmartMixStatus.Waiting
+            }
+    }
+
+    private fun onSmartMixProgress(
+        plan: CrossfadePlan,
+        progress: Float,
+    ) {
+        _smartMixStatus.value =
+            SmartMixStatus.Mixing(
+                outgoing = plan.outgoingTrack,
+                incoming = plan.incomingTrack,
+                style = plan.style,
+                progress = (progress * SMART_MIX_PROGRESS_STEPS).roundToInt() / SMART_MIX_PROGRESS_STEPS,
+            )
     }
 
     private fun isLocalPlaybackActive(): Boolean =
@@ -3014,14 +3063,24 @@ class MusicService :
         if (!repeatCurrent && crossfadeGapless && isGaplessAlbumTransition(currentItem, targetItem)) return null
 
         val durationMs = localPlayer.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: return null
-        val triggerPositionMs = CrossfadePlan.triggerPositionMs(durationMs, crossfadeDurationMs) ?: return null
+        val fadeDurationMs =
+            if (crossfadeSmartTiming) {
+                CrossfadePlan.adaptiveFadeDurationMs(durationMs, crossfadeDurationMs)
+            } else {
+                crossfadeDurationMs
+            }
+        val triggerPositionMs = CrossfadePlan.triggerPositionMs(durationMs, fadeDurationMs) ?: return null
         return CrossfadePlan(
             outgoingMediaId = currentItem.mediaId,
             outgoingIndex = currentIndex,
             incomingMediaId = targetItem.mediaId,
             incomingIndex = targetIndex,
             triggerPositionMs = triggerPositionMs,
-            fadeDurationMs = crossfadeDurationMs,
+            fadeDurationMs = fadeDurationMs,
+            style = crossfadeStyle,
+            smartTiming = crossfadeSmartTiming,
+            outgoingTrack = currentItem.toSmartMixTrack(),
+            incomingTrack = targetItem.toSmartMixTrack(),
         )
     }
 
@@ -3056,11 +3115,12 @@ class MusicService :
         return currentAlbum != null && currentAlbum == targetAlbum
     }
 
-    private fun buildLocalExoPlayer(): ExoPlayer =
-        ExoPlayer
+    private fun buildLocalExoPlayer(): ExoPlayer {
+        val smartMixProcessor = SmartMixAudioProcessor()
+        return ExoPlayer
             .Builder(this)
             .setMediaSourceFactory(createMediaSourceFactory())
-            .setRenderersFactory(createRenderersFactory())
+            .setRenderersFactory(createRenderersFactory(smartMixProcessor))
             .setLoadControl(createPrimaryLoadControl())
             .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
             .setHandleAudioBecomingNoisy(true)
@@ -3074,7 +3134,9 @@ class MusicService :
             .build()
             .apply {
                 setOffloadEnabled(false)
+                smartMixProcessors[this] = smartMixProcessor
             }
+    }
 
     private fun createCrossfadePlayer(): ExoPlayer {
         val source = localPlayer
@@ -3106,6 +3168,7 @@ class MusicService :
     }
 
     private fun releaseCrossfadePlayer(retired: ExoPlayer) {
+        smartMixProcessors.remove(retired)
         runCatching { retired.stop() }
         runCatching { retired.release() }
             .onFailure { Timber.tag(TAG).w(it, "Unable to release crossfade player") }
@@ -3121,10 +3184,12 @@ class MusicService :
         Timber.tag(TAG).d("Crossfade abandoned for %s", plan.outgoingMediaId)
         crossfadeSuppressedMediaId = plan.outgoingMediaId
         applyEffectiveVolumeImmediately()
+        publishSmartMixStatus(null)
     }
 
     private fun cancelCrossfade(resetVolume: Boolean) {
         crossfadeHandler?.cancel()
+        publishSmartMixStatus(null)
         if (resetVolume && ::player.isInitialized) {
             applyEffectiveVolumeImmediately()
         }
@@ -8620,7 +8685,7 @@ class MusicService :
             ).setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
-    private fun createRenderersFactory() =
+    private fun createRenderersFactory(smartMixProcessor: SmartMixAudioProcessor) =
         object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
@@ -8634,6 +8699,7 @@ class MusicService :
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
+                                smartMixProcessor,
                                 SilenceSkippingAudioProcessor(
                                     1_500_000L,
                                     0.35f,
@@ -9409,6 +9475,7 @@ class MusicService :
         const val SPOTIFY_LIKED = "spotify_liked"
 
         private const val TAG = "MusicService"
+        private const val SMART_MIX_PROGRESS_STEPS = 100f
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4
         private const val AUDIO_EFFECT_INITIALIZATION_RETRY_DELAY_MS = 250L
         private const val DISCORD_SYNC_TAG = "DiscordSync"

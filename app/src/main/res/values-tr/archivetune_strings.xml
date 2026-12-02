@@ -474,9 +474,7 @@
     <string name="android_auto_sort_option_format">%1$s - %2$s</string>
     <string name="empty_album">Boş Albüm</string>
     <string name="empty_album_desc">Bu albümde hiçbir şarkı yok.</string>
-    <string name="audio_crossfade_title">Çapraz geciş</string>
     <string name="audio_crossfade_description">Mevcut şarkı yavaşça sona ererken, bir sonraki şarkı da aynı anda çalmaya başlasın.</string>
-    <string name="audio_crossfade_dialog_title">Çapraz geçiş süresi</string>
     <string name="audio_crossfade_seconds">%1$s sn</string>
     <string name="crossfade_gapless_title">Boşluk albümleri atla</string>
     <string name="crossfade_gapless_description">Aynı albümden ardışık şarkılar arasında çapraz geçiş kullanmayın.</string>

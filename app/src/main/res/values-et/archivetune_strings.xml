@@ -157,9 +157,7 @@
     <string name="clear_canvas_cache_dialog">Kas oled kindel, et soovid kustutada kogu kanvaapuhvri sisu?</string>
     <string name="playlist_private_title">See esitusloend oli privaatne</string>
     <string name="playlist_private_desc">Sul puudub ligipääs sellele esitusloendile.</string>
-    <string name="audio_crossfade_title">Ristsulatus</string>
     <string name="audio_crossfade_description">Lugude vahetamisel kasutaja sujuvat üleminekut ühelt loolt teisele.</string>
-    <string name="audio_crossfade_dialog_title">Ristsulatuse kestus</string>
     <string name="year_in_music">Aasta muusikas</string>
     <string name="top_artists">Populaarsemad esitajad</string>
     <string name="share_summary">Jagamiste kokkuvõte</string>

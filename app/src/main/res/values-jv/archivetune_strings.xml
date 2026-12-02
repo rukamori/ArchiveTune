@@ -330,9 +330,7 @@
     <plurals name="seconds">
         <item quantity="other">%d detik</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Memudar keluar lagu saat ini seiring lagu sabanjure memudar masuk.</string>
-    <string name="audio_crossfade_dialog_title">Durasi crossfade</string>
     <string name="audio_crossfade_seconds">%1$s dtk</string>
     <string name="crossfade_gapless_title">Lewati album tanpa jeda</string>
     <string name="crossfade_gapless_description">Jangan gunakan crossfade untuk lagu berurutan dari album yang sama.</string>

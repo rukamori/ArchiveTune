@@ -8,8 +8,10 @@
 package moe.rukamori.archivetune.playback
 
 import android.os.Looper
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -21,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import kotlin.math.abs
 
 internal data class CrossfadePlan(
     val outgoingMediaId: String,
@@ -29,9 +32,36 @@ internal data class CrossfadePlan(
     val incomingIndex: Int,
     val triggerPositionMs: Long,
     val fadeDurationMs: Long,
+    val style: SmartMixStyle,
+    val smartTiming: Boolean,
+    val outgoingTrack: SmartMixTrack,
+    val incomingTrack: SmartMixTrack,
 ) {
     val prepareAtPositionMs: Long
-        get() = (triggerPositionMs - CrossfadeHandler.PREPARE_LEAD_MS).coerceAtLeast(0L)
+        get() = (watchFromPositionMs ?: triggerPositionMs).minus(CrossfadeHandler.PREPARE_LEAD_MS).coerceAtLeast(0L)
+
+    val watchFromPositionMs: Long?
+        get() =
+            if (smartTiming) {
+                (triggerPositionMs - CrossfadeHandler.SMART_WATCH_WINDOW_MS).coerceAtLeast(0L).takeIf { it < triggerPositionMs }
+            } else {
+                null
+            }
+
+    fun isSameSchedule(other: CrossfadePlan?): Boolean =
+        other != null &&
+            isSameTransition(other) &&
+            other.triggerPositionMs == triggerPositionMs &&
+            other.fadeDurationMs == fadeDurationMs &&
+            other.style == style &&
+            other.smartTiming == smartTiming
+
+    fun isSameTransition(other: CrossfadePlan?): Boolean =
+        other != null &&
+            other.outgoingMediaId == outgoingMediaId &&
+            other.outgoingIndex == outgoingIndex &&
+            other.incomingMediaId == incomingMediaId &&
+            other.incomingIndex == incomingIndex
 
     companion object {
         fun triggerPositionMs(
@@ -40,6 +70,15 @@ internal data class CrossfadePlan(
         ): Long? {
             if (durationMs == C.TIME_UNSET || fadeDurationMs <= 0L || durationMs <= fadeDurationMs) return null
             return durationMs - fadeDurationMs
+        }
+
+        fun adaptiveFadeDurationMs(
+            durationMs: Long,
+            requestedFadeMs: Long,
+        ): Long {
+            if (durationMs <= 0L) return requestedFadeMs
+            val ceiling = (durationMs * CrossfadeHandler.SMART_MAX_TRACK_FRACTION).toLong()
+            return requestedFadeMs.coerceAtMost(ceiling.coerceAtLeast(CrossfadeHandler.SMART_MIN_FADE_MS))
         }
     }
 }
@@ -54,24 +93,30 @@ internal class CrossfadeHandler(
     private val activatePlayer: (target: ExoPlayer, source: ExoPlayer) -> Unit,
     private val releasePlayer: (ExoPlayer) -> Unit,
     private val volumeFor: (mediaId: String) -> Float,
+    private val processorFor: (ExoPlayer) -> SmartMixAudioProcessor?,
+    private val skipSilencePreference: () -> Boolean,
+    private val onMixProgress: (CrossfadePlan, Float) -> Unit,
     private val onFadeFinished: () -> Unit,
     private val onAbandoned: (CrossfadePlan) -> Unit,
 ) {
     private class ActiveFade(
+        val plan: CrossfadePlan,
         val outgoing: ExoPlayer,
         val active: ExoPlayer,
-        val outgoingMediaId: String,
-        val incomingMediaId: String,
         val outgoingStartMs: Long,
         val outgoingEndMs: Long,
-        val fadeDurationMs: Long,
+        var introTrimActive: Boolean,
     ) {
         var job: Job? = null
+        var elapsedMs = 0L
+        var outgoingSpeedFactor = 1f
     }
 
     private var scheduledPlan: CrossfadePlan? = null
     private var prepareMessage: PlayerMessage? = null
     private var startMessage: PlayerMessage? = null
+    private var watchMessage: PlayerMessage? = null
+    private var watchJob: Job? = null
     private var incoming: ExoPlayer? = null
     private var incomingPlan: CrossfadePlan? = null
     private var fade: ActiveFade? = null
@@ -131,10 +176,13 @@ internal class CrossfadeHandler(
         }
 
     fun schedule(plan: CrossfadePlan?) {
-        if (plan != null && plan == scheduledPlan && startMessage?.isCanceled == false) {
+        val current = scheduledPlan
+        if (plan != null && current != null && plan.isSameSchedule(current) && startMessage?.isCanceled == false) {
             val position = host.exoPlayer.currentPosition
-            if (position < plan.triggerPositionMs) {
-                if (position >= plan.prepareAtPositionMs && incoming == null) prepareIncoming(plan)
+            if (position < current.triggerPositionMs) {
+                if (position >= current.prepareAtPositionMs && incoming == null) prepareIncoming(current)
+                val watchFrom = current.watchFromPositionMs
+                if (watchFrom != null && position >= watchFrom && watchJob?.isActive != true) startWatch(current)
                 return
             }
         }
@@ -153,9 +201,19 @@ internal class CrossfadeHandler(
                     if (scheduledPlan == plan) prepareIncoming(plan)
                 }
         }
+        plan.watchFromPositionMs?.let { watchFrom ->
+            if (position >= watchFrom) {
+                startWatch(plan)
+            } else {
+                watchMessage =
+                    player.sendMessageAt(plan.outgoingIndex, watchFrom) {
+                        if (scheduledPlan == plan) startWatch(plan)
+                    }
+            }
+        }
         startMessage =
             player.sendMessageAt(plan.outgoingIndex, plan.triggerPositionMs) {
-                if (scheduledPlan == plan) start(plan)
+                if (scheduledPlan == plan) start(plan, earlyStart = false)
             }
     }
 
@@ -164,6 +222,7 @@ internal class CrossfadeHandler(
         prepareMessage = null
         startMessage?.cancel()
         startMessage = null
+        stopWatch()
         scheduledPlan = null
         releaseIncoming()
     }
@@ -175,6 +234,55 @@ internal class CrossfadeHandler(
     fun cancel() {
         clearSchedule()
         finishFade(notify = false)
+    }
+
+    private fun stopWatch() {
+        watchMessage?.cancel()
+        watchMessage = null
+        watchJob?.cancel()
+        watchJob = null
+    }
+
+    private fun startWatch(plan: CrossfadePlan) {
+        watchMessage = null
+        watchJob?.cancel()
+        watchJob =
+            scope().launch {
+                var quietSinceMs = -1L
+                while (currentCoroutineContext().isActive && scheduledPlan == plan) {
+                    val source = host.exoPlayer
+                    if (!matchesSource(plan, source)) break
+                    val now = SystemClock.elapsedRealtime()
+                    val processor = processorFor(source)
+                    val position = source.currentPosition
+                    val remainingMs = (source.duration.takeIf { it != C.TIME_UNSET } ?: 0L) - position
+                    val quiet =
+                        processor != null &&
+                            now - processor.levelUpdatedAtMs <= LEVEL_STALE_MS &&
+                            processor.levelRms < QUIET_LEVEL_RMS
+                    if (source.isPlaying && quiet) {
+                        if (quietSinceMs < 0L) quietSinceMs = now
+                        if (now - quietSinceMs >= QUIET_HOLD_MS && remainingMs >= SMART_MIN_REMAINING_MS) {
+                            watchJob = null
+                            startEarly(plan, position, remainingMs)
+                            return@launch
+                        }
+                    } else {
+                        quietSinceMs = -1L
+                    }
+                    delay(WATCH_INTERVAL_MS)
+                }
+            }
+    }
+
+    private fun startEarly(
+        plan: CrossfadePlan,
+        positionMs: Long,
+        remainingMs: Long,
+    ) {
+        val fadeMs = plan.fadeDurationMs.coerceAtMost(remainingMs)
+        Timber.tag(TAG).d("Smart Mix detected a quiet outro at %d ms; mixing early over %d ms", positionMs, fadeMs)
+        start(plan.copy(fadeDurationMs = fadeMs), earlyStart = true)
     }
 
     private fun prepareIncoming(plan: CrossfadePlan) {
@@ -196,10 +304,15 @@ internal class CrossfadeHandler(
         incomingPlan = plan
     }
 
-    private fun start(plan: CrossfadePlan) {
+    private fun start(
+        plan: CrossfadePlan,
+        earlyStart: Boolean,
+    ) {
+        startMessage?.cancel()
         startMessage = null
         prepareMessage?.cancel()
         prepareMessage = null
+        stopWatch()
         scheduledPlan = null
         val source = host.exoPlayer
         if (!source.playWhenReady || !isLocalPlayback() || !canStart() || !matchesSource(plan, source)) {
@@ -208,7 +321,7 @@ internal class CrossfadeHandler(
         }
         finishFade(notify = false)
 
-        val prepared = incoming?.takeIf { incomingPlan == plan && it.playerError == null }
+        val prepared = incoming?.takeIf { plan.isSameTransition(incomingPlan) && it.playerError == null }
         if (prepared == null) releaseIncoming()
         incoming = null
         incomingPlan = null
@@ -233,22 +346,32 @@ internal class CrossfadeHandler(
         next.removeListener(incomingListener)
         activatePlayer(next, source)
 
-        val outgoingEndMs = source.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: (plan.triggerPositionMs + plan.fadeDurationMs)
+        val outgoingStartMs = source.currentPosition
+        val durationEndMs = source.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: (plan.triggerPositionMs + plan.fadeDurationMs)
+        val outgoingEndMs =
+            if (earlyStart) {
+                (outgoingStartMs + plan.fadeDurationMs).coerceAtMost(durationEndMs)
+            } else {
+                durationEndMs
+            }
+        val trimIntroSilence = plan.smartTiming && !next.skipSilenceEnabled
         val state =
             ActiveFade(
+                plan = plan,
                 outgoing = source,
                 active = next,
-                outgoingMediaId = plan.outgoingMediaId,
-                incomingMediaId = plan.incomingMediaId,
-                outgoingStartMs = source.currentPosition.coerceAtMost(outgoingEndMs),
+                outgoingStartMs = outgoingStartMs.coerceAtMost(outgoingEndMs),
                 outgoingEndMs = outgoingEndMs,
-                fadeDurationMs = plan.fadeDurationMs,
+                introTrimActive = trimIntroSilence,
             )
         fade = state
         next.volume = 0f
+        if (trimIntroSilence) next.skipSilenceEnabled = true
+        applyFrame(state, SmartMixCurves.frame(plan.style, 0f), applyGains = false)
         next.playWhenReady = true
         if (!host.swapTo(next)) {
             fade = null
+            processorFor(source)?.clearFilter()
             releasePlayer(next)
             onAbandoned(plan)
             return
@@ -259,28 +382,53 @@ internal class CrossfadeHandler(
         source.addListener(outgoingListener)
         next.addListener(activeListener)
         syncOutgoingTransport(state)
+        onMixProgress(plan, 0f)
         state.job = scope().launch { runFade(state) }
     }
 
     private suspend fun runFade(state: ActiveFade) {
+        var lastTickMs = SystemClock.elapsedRealtime()
         while (currentCoroutineContext().isActive && fade === state) {
             if (!isLocalPlayback()) break
             val outgoing = state.outgoing
             if (outgoing.playbackState == Player.STATE_ENDED || outgoing.playbackState == Player.STATE_IDLE) break
             val active = host.exoPlayer
-            if (active !== state.active || active.currentMediaItem?.mediaId != state.incomingMediaId) break
+            if (active !== state.active || active.currentMediaItem?.mediaId != state.plan.incomingMediaId) break
 
-            val outgoingProgress = progress(outgoing.currentPosition - state.outgoingStartMs, state.outgoingEndMs - state.outgoingStartMs)
-            val incomingProgress = maxOf(outgoingProgress, progress(active.currentPosition, state.fadeDurationMs))
-            val fadeOut = (1f - outgoingProgress) * (1f - outgoingProgress)
-            val fadeIn = 1f - (1f - incomingProgress) * (1f - incomingProgress)
-            outgoing.volume = volumeFor(state.outgoingMediaId) * fadeOut
-            active.volume = volumeFor(state.incomingMediaId) * fadeIn
-            if (outgoingProgress >= 1f) break
+            val now = SystemClock.elapsedRealtime()
+            if (active.isPlaying) state.elapsedMs += now - lastTickMs
+            lastTickMs = now
+            if (state.introTrimActive && introHasStarted(state, now)) endIntroTrim(state)
+
+            val positionProgress = progress(outgoing.currentPosition - state.outgoingStartMs, state.outgoingEndMs - state.outgoingStartMs)
+            val elapsedProgress = progress(state.elapsedMs, state.plan.fadeDurationMs)
+            val mixProgress = maxOf(positionProgress, elapsedProgress)
+            applyFrame(state, SmartMixCurves.frame(state.plan.style, mixProgress), applyGains = true)
+            onMixProgress(state.plan, mixProgress)
+            if (mixProgress >= 1f) break
 
             delay(if (active.playWhenReady) FRAME_MS else IDLE_FRAME_MS)
         }
         if (fade === state) finishFade(notify = true)
+    }
+
+    private fun applyFrame(
+        state: ActiveFade,
+        frame: SmartMixFrame,
+        applyGains: Boolean,
+    ) {
+        if (applyGains) {
+            state.outgoing.volume = volumeFor(state.plan.outgoingMediaId) * frame.outgoingGain
+            state.active.volume = volumeFor(state.plan.incomingMediaId) * frame.incomingGain
+        }
+        processorFor(state.outgoing)?.setFilter(frame.outgoingFilter)
+        processorFor(state.active)?.setFilter(frame.incomingFilter)
+        if (abs(frame.outgoingSpeed - state.outgoingSpeedFactor) >= TAPE_SPEED_STEP ||
+            (frame.outgoingSpeed != state.outgoingSpeedFactor && frame.outgoingSpeed <= SmartMixCurves.MIN_TAPE_SPEED)
+        ) {
+            state.outgoingSpeedFactor = frame.outgoingSpeed
+            syncOutgoingTransport(state)
+        }
     }
 
     private fun finishFade(notify: Boolean) {
@@ -290,13 +438,32 @@ internal class CrossfadeHandler(
         state.job = null
         state.active.removeListener(activeListener)
         state.outgoing.removeListener(outgoingListener)
+        processorFor(state.active)?.clearFilter()
+        if (state.introTrimActive && host.exoPlayer === state.active) endIntroTrim(state)
         releasePlayer(state.outgoing)
         if (notify) onFadeFinished()
     }
 
+    private fun introHasStarted(
+        state: ActiveFade,
+        nowMs: Long,
+    ): Boolean {
+        if (state.active.currentPosition >= INTRO_TRIM_MAX_MS) return true
+        val processor = processorFor(state.active) ?: return true
+        return nowMs - processor.levelUpdatedAtMs <= LEVEL_STALE_MS && processor.levelRms >= INTRO_AUDIBLE_LEVEL_RMS
+    }
+
+    private fun endIntroTrim(state: ActiveFade) {
+        state.introTrimActive = false
+        state.active.skipSilenceEnabled = skipSilencePreference()
+    }
+
     private fun syncOutgoingTransport(state: ActiveFade) {
         val active = state.active
-        state.outgoing.playbackParameters = active.playbackParameters
+        val base = active.playbackParameters
+        val factor = state.outgoingSpeedFactor
+        state.outgoing.playbackParameters =
+            if (factor == 1f) base else PlaybackParameters(base.speed * factor, base.pitch * factor)
         state.outgoing.playWhenReady =
             active.playWhenReady && active.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
     }
@@ -377,8 +544,19 @@ internal class CrossfadeHandler(
 
     companion object {
         const val PREPARE_LEAD_MS = 10_000L
+        const val SMART_WATCH_WINDOW_MS = 15_000L
+        const val SMART_MIN_FADE_MS = 1_000L
+        const val SMART_MAX_TRACK_FRACTION = 0.2
+        const val SMART_MIN_REMAINING_MS = 1_500L
         private const val TAG = "Crossfade"
         private const val FRAME_MS = 25L
         private const val IDLE_FRAME_MS = 150L
+        private const val WATCH_INTERVAL_MS = 100L
+        private const val QUIET_HOLD_MS = 1_500L
+        private const val QUIET_LEVEL_RMS = 0.01f
+        private const val INTRO_AUDIBLE_LEVEL_RMS = 0.02f
+        private const val INTRO_TRIM_MAX_MS = 8_000L
+        private const val LEVEL_STALE_MS = 1_000L
+        private const val TAPE_SPEED_STEP = 0.05f
     }
 }

@@ -194,9 +194,7 @@
     <string name="playlist_private_desc">你没有权限查看此歌单</string>
     <string name="empty_album">空专辑</string>
     <string name="empty_album_desc">此专辑暂无歌曲</string>
-    <string name="audio_crossfade_title">淡入淡出切换</string>
     <string name="audio_crossfade_description">在歌曲之间实现平滑过渡，每首曲目结束时自动淡出</string>
-    <string name="audio_crossfade_dialog_title">平滑过渡时间</string>
     <string name="music_recognition_tap_to_listen">点击聆听</string>
     <string name="music_recognition_listening">聆听中…</string>
     <string name="music_recognition_processing">处理中…</string>
