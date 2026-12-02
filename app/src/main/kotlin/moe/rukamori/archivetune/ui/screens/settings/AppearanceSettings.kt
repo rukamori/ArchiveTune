@@ -77,6 +77,8 @@ import moe.rukamori.archivetune.constants.ChipSortTypeKey
 import moe.rukamori.archivetune.constants.CropThumbnailToSquareKey
 import moe.rukamori.archivetune.constants.CustomFontNameKey
 import moe.rukamori.archivetune.constants.CustomFontUriKey
+import moe.rukamori.archivetune.constants.AppThemeMode
+import moe.rukamori.archivetune.constants.AppThemeModeKey
 import moe.rukamori.archivetune.constants.DarkModeKey
 import moe.rukamori.archivetune.constants.DefaultLibraryFilterOrder
 import moe.rukamori.archivetune.constants.DefaultLibraryFilterOrderPreference
@@ -85,6 +87,7 @@ import moe.rukamori.archivetune.constants.DisableAnimationsKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.constants.FontPreferenceKey
+import moe.rukamori.archivetune.constants.FlamingoPlayerOverrideKey
 import moe.rukamori.archivetune.constants.ForceHighRefreshRateKey
 import moe.rukamori.archivetune.constants.GridItemSize
 import moe.rukamori.archivetune.constants.GridItemsSizeKey
@@ -132,6 +135,7 @@ import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.PlaylistTagOrderDialog
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
+import moe.rukamori.archivetune.ui.component.SegmentedPreference
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.component.TagsManagementDialog
 import moe.rukamori.archivetune.ui.component.ThumbnailCornerRadiusSelectorButton
@@ -176,6 +180,16 @@ fun AppearanceSettings(navController: NavController) {
         rememberEnumPreference(
             DarkModeKey,
             defaultValue = DarkMode.AUTO,
+        )
+    val (appThemeMode, onAppThemeModeChange) =
+        rememberEnumPreference(
+            AppThemeModeKey,
+            defaultValue = AppThemeMode.STABLE,
+        )
+    val (flamingoPlayerOverride, onFlamingoPlayerOverrideChange) =
+        rememberPreference(
+            FlamingoPlayerOverrideKey,
+            defaultValue = false,
         )
     val (playerDesignStyle, onPlayerDesignStyleChange) =
         rememberEnumPreference(
@@ -609,6 +623,33 @@ fun AppearanceSettings(navController: NavController) {
                 .padding(bottom = SettingsDimensions.ScreenBottomPadding),
         ) {
             PreferenceGroup(title = stringResource(R.string.theme)) {
+                item {
+                    SegmentedPreference(
+                        title = { Text(stringResource(R.string.app_theme_mode)) },
+                        description = stringResource(R.string.app_theme_mode_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        selectedValue = appThemeMode,
+                        values = listOf(AppThemeMode.STABLE, AppThemeMode.FLAMINGO),
+                        valueText = {
+                            when (it) {
+                                AppThemeMode.STABLE -> stringResource(R.string.app_theme_mode_stable)
+                                AppThemeMode.FLAMINGO -> stringResource(R.string.app_theme_mode_flamingo)
+                            }
+                        },
+                        onValueSelected = onAppThemeModeChange,
+                    )
+                }
+
+                item(visible = appThemeMode == AppThemeMode.FLAMINGO) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.flamingo_player_override)) },
+                        description = stringResource(R.string.flamingo_player_override_desc),
+                        icon = { Icon(painterResource(R.drawable.palette), null) },
+                        checked = flamingoPlayerOverride,
+                        onCheckedChange = onFlamingoPlayerOverrideChange,
+                    )
+                }
+
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.enable_dynamic_theme)) },

@@ -195,7 +195,9 @@ import moe.rukamori.archivetune.constants.CrossfadeEnabledKey
 import moe.rukamori.archivetune.constants.FlamingoBackgroundEffectKey
 import moe.rukamori.archivetune.constants.FlamingoShowVolumeBarKey
 import moe.rukamori.archivetune.constants.TranslatorTargetLangKey
+import moe.rukamori.archivetune.constants.TranslateLyricsKey
 import moe.rukamori.archivetune.db.entities.FormatEntity
+import moe.rukamori.archivetune.db.entities.isLossless
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.db.entities.codecLabel
 import moe.rukamori.archivetune.extensions.metadata
@@ -463,8 +465,8 @@ fun FlamingoPlayerContent(
 
         val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
         val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
-        // TODO(flamingo): PlayerConnection exposes a single queue snapshot instead of the
-        // separate queueWindows/currentWindowIndex streams used by the Flamingo port.
+        // PlayerConnection publishes queue windows and the current index together in a
+        // PlayerQueueSnapshot; the Flamingo port's two separate streams map onto its fields.
         val queueSnapshot by playerConnection.queue.collectAsStateWithLifecycle()
         val queueWindows = queueSnapshot.windows
         val currentWindowIndex = queueSnapshot.currentIndex
@@ -613,7 +615,9 @@ fun FlamingoPlayerContent(
         }
 
         LaunchedEffect(nowPage, state.isExpandedOrExpanding) {
-            onLyricsVisibilityChange(nowPage != FlamingoPage.Album && state.isExpandedOrExpanding)
+            // Only the lyrics page owns the full-screen lyrics overlay. The queue page must not
+            // trigger it, otherwise tapping queue appears to open lyrics (and vice versa).
+            onLyricsVisibilityChange(nowPage == FlamingoPage.Lyric && state.isExpandedOrExpanding)
         }
 
         var lyricsContentReady by remember { mutableStateOf(false) }
@@ -655,7 +659,7 @@ fun FlamingoPlayerContent(
         val artworkUrl = thumbnailSwapState.displayUrl
 
         val (autoTranslateLyrics, onAutoTranslateLyricsChange) =
-            rememberPreference(AutoTranslateLyricsKey, defaultValue = false)
+            rememberPreference(TranslateLyricsKey, defaultValue = false)
         val (translatorTargetLang) = rememberPreference(TranslatorTargetLangKey, defaultValue = "")
         val (autoTranslateExcludedLanguages) =
             rememberPreference(AutoTranslateExcludedLanguagesKey, defaultValue = emptySet())
@@ -1041,16 +1045,15 @@ fun FlamingoPlayerContent(
                                             label = "FlamingoLyricsRender",
                                         ) { renderKey ->
                                             val (showTranslationLines, showRomanization, _) = renderKey
-                                            // TODO: Restore LocalLyricsScrollListener provisioning once
-                                            // the lyrics component supports scroll notifications again.
-                                            // TODO(flamingo): translationVisibleOverride and
-                                            // phoneticVisibleOverride do not exist on LyricsEnhanced;
-                                            // visibility now comes from the lyrics preferences.
+                                            // TODO(flamingo): LocalLyricsScrollListener is not available in
+                                            // this repo; LyricsEnhanced owns its own scroll state.
                                             LyricsEnhanced(
                                                 lyricsState = lyricsRenderState,
                                                 sliderPositionProvider = lyricsPosProvider,
                                                 lyricsSyncOffset = lyricsSyncOffset,
                                                 textColorOverride = Color.White,
+                                                translationVisibleOverride = showTranslationLines,
+                                                phoneticVisibleOverride = showRomanization,
                                                 lyricsRenderViewModel = lyricsRenderViewModel,
                                                 modifier = Modifier
                                                     .fillMaxSize()
@@ -1197,16 +1200,15 @@ fun FlamingoPlayerContent(
                                             label = "FlamingoLandscapeLyricsRender",
                                         ) { renderKey ->
                                             val (showTranslationLines, showRomanization, _) = renderKey
-                                            // TODO: Restore LocalLyricsScrollListener provisioning once
-                                            // the lyrics component supports scroll notifications again.
-                                            // TODO(flamingo): translationVisibleOverride and
-                                            // phoneticVisibleOverride do not exist on LyricsEnhanced;
-                                            // visibility now comes from the lyrics preferences.
+                                            // TODO(flamingo): LocalLyricsScrollListener is not available in
+                                            // this repo; LyricsEnhanced owns its own scroll state.
                                             LyricsEnhanced(
                                                 lyricsState = lyricsRenderState,
                                                 sliderPositionProvider = lyricsPosProvider,
                                                 lyricsSyncOffset = lyricsSyncOffset,
                                                 textColorOverride = Color.White,
+                                                translationVisibleOverride = showTranslationLines,
+                                                phoneticVisibleOverride = showRomanization,
                                                 lyricsRenderViewModel = lyricsRenderViewModel,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -2310,7 +2312,7 @@ private fun FlamingoArtistPickerSheet(
                                     ?.let { artistThumbnailsById[it] }
                             if (thumb != null) {
                                 AsyncImage(
-                                    model = thumb,
+                                    model = rememberFlamingoSoftwareImageRequest(thumb),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier =
@@ -2506,7 +2508,7 @@ private fun FlamingoCanvasStage(
         } else {
             settledArtworkUrl?.let { url ->
                 AsyncImage(
-                    model = url,
+                    model = rememberFlamingoSoftwareImageRequest(url),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -2516,7 +2518,7 @@ private fun FlamingoCanvasStage(
             }
             incomingArtworkUrl?.let { url ->
                 AsyncImage(
-                    model = url,
+                    model = rememberFlamingoSoftwareImageRequest(url),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = {
@@ -2594,7 +2596,7 @@ private fun FlamingoLandscapeStage(
                         .graphicsLayer { alpha = staticBaseAlpha.coerceAtLeast(1f / 255f) },
                 ) {
                     AsyncImage(
-                        model = artworkUrl,
+                        model = rememberFlamingoSoftwareImageRequest(artworkUrl),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -3953,8 +3955,9 @@ private fun FlamingoPlayerControl(
         mutableLongStateOf(0L)
     }
     val context = LocalContext.current
-    // TODO(flamingo): MusicService has no crossfadeMixing flow; use the persisted crossfade
-    // preference. AutoMixUiState does not exist in this repo, so automix is treated as off.
+    // CrossfadeEnabledKey is the same DataStore flag MusicService observes when it configures
+    // CrossfadeHandler, so the slider hint follows the real crossfade state.
+    // TODO(flamingo): AutoMixUiState and its audio engine are not available in this repo yet.
     val crossfadeMixing by rememberPreference(CrossfadeEnabledKey, defaultValue = false)
     val automixMixing = false
     val sliderMixing = crossfadeMixing || automixMixing

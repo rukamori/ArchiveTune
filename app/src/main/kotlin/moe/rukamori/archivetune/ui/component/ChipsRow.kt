@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 
 @Composable
 fun <E> ChipsRow(
@@ -34,9 +36,18 @@ fun <E> ChipsRow(
     currentValue: E,
     onValueUpdate: (E) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = glassAwareCardColor(stable = MaterialTheme.colorScheme.surfaceContainer),
     icons: Map<E, Int> = emptyMap(),
 ) {
+    val visuals = LocalAppVisuals.current
+    val chipShape =
+        if (visuals.isFlamingo()) RoundedCornerShape(percent = 50) else RoundedCornerShape(16.dp)
+    val chipBorder =
+        if (visuals.isFlamingo()) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+        } else {
+            null
+        }
     Row(
         modifier =
             modifier
@@ -69,8 +80,8 @@ fun <E> ChipsRow(
                         )
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
-                border = null,
+                shape = chipShape,
+                border = chipBorder,
                 colors =
                     FilterChipDefaults.filterChipColors(
                         containerColor = containerColor,

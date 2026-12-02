@@ -98,6 +98,8 @@ fun FlamingoFloatingLight(
             try {
                 val request = ImageRequest.Builder(context)
                     .data(url)
+                    .memoryCacheKey("flamingo-software-background:$url")
+                    .diskCacheKey("flamingo-software-background:$url")
                     .allowHardware(false)
                     .build()
                 val result = context.imageLoader.execute(request)

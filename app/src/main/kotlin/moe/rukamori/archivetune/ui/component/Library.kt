@@ -267,6 +267,7 @@ fun LibraryPlaylistListItem(
             modifier
                 .fillMaxWidth()
                 .focusable()
-                .clickable(onClick = openPlaylist),
+                .clickable(onClick = openPlaylist)
+                .glassAwareCardBorder(shape),
     )
 }

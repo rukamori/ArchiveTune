@@ -94,6 +94,16 @@ val AodAutoStartScreenOffKey = booleanPreferencesKey("aodAutoStartScreenOff")
 val SeekExtraSeconds = booleanPreferencesKey("seekExtraSeconds")
 val DisableBlurKey = booleanPreferencesKey("disableBlur")
 val BlurRadiusKey = floatPreferencesKey("blurRadius")
+val LiquidGlassEnabledKey = booleanPreferencesKey("liquidGlassEnabled")
+
+/** Runtime app-wide visual mode. Defaults to STABLE so the original Rukamori look is unchanged. */
+val AppThemeModeKey = stringPreferencesKey("app_theme_mode")
+
+/**
+ * When true, the user explicitly overrides the automatic Flamingo player style, so their normal
+ * [PlayerDesignStyle] selection is used even while [AppThemeMode.FLAMINGO] is active.
+ */
+val FlamingoPlayerOverrideKey = booleanPreferencesKey("flamingo_player_override")
 
 // Backdrop blur for detail pages
 val BackdropEnabledKey = booleanPreferencesKey("backdropEnabled")
@@ -699,6 +709,12 @@ enum class PlayerDesignStyle {
     V9,
     V10,
     V11,
+    FLAMINGO,
+}
+
+/** App-wide surface theme, independent from the player layout style. */
+enum class AppThemeMode {
+    STABLE,
     FLAMINGO,
 }
 

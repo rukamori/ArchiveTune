@@ -59,6 +59,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -140,6 +141,9 @@ import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
@@ -171,6 +175,33 @@ import moe.rukamori.archivetune.utils.rememberPreference
 
 private const val PlayerBackgroundMaxBlurRadius = 64f
 private const val ExplicitBadgeInlineId = "explicitBadge"
+
+/**
+ * Player artwork/background images are drawn into Compose layers that can be software-backed
+ * (notably on API 28 emulators). Force software bitmaps so Coil cannot hand us a hardware bitmap.
+ */
+@Composable
+private fun rememberSoftwareSafeImageRequest(data: Any?): ImageRequest? {
+    val context = LocalContext.current
+    return remember(context, data) {
+        data?.let {
+            // Isolate software bitmaps from hardware-bitmap entries cached by other screens.
+            // Coil's memory cache key is data-based and ignores allowHardware, so a normal
+            // request can otherwise hand this composable a cached HARDWARE bitmap and crash
+            // when a Compose layer is software-rendered (LDPlayer/API 28).
+            val cacheKey = "software-safe:${it}"
+            ImageRequest
+                .Builder(context)
+                .data(it)
+                .memoryCacheKey(cacheKey)
+                .diskCacheKey(cacheKey)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
+                .allowHardware(false)
+                .build()
+        }
+    }
+}
 
 @Composable
 internal fun PlayerTitleText(
@@ -2666,7 +2697,7 @@ private fun V8Artwork(
     isPlaying: Boolean,
     size: androidx.compose.ui.unit.Dp,
 ) {
-    val artworkRequest = rememberOfflineArtworkImageRequest(artworkUrl)
+    val artworkRequest = rememberSoftwareSafeImageRequest(artworkUrl)
     Box(
         modifier =
             Modifier
@@ -3719,7 +3750,7 @@ private fun V9Artwork(
     modifier: Modifier = Modifier,
     size: Dp? = null,
 ) {
-    val artworkRequest = rememberOfflineArtworkImageRequest(artworkUrl)
+    val artworkRequest = rememberSoftwareSafeImageRequest(artworkUrl)
     val baseModifier = if (size != null) Modifier.size(size) else Modifier
     Box(
         modifier =
@@ -3976,7 +4007,7 @@ fun PlayerBackground(
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             AsyncImage(
-                                model = thumbnailUrl.highRes(),
+                                model = rememberSoftwareSafeImageRequest(thumbnailUrl.highRes()),
                                 contentDescription = "Blurred background",
                                 contentScale = ContentScale.Crop,
                                 modifier =
@@ -4085,7 +4116,7 @@ fun PlayerBackground(
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             AsyncImage(
-                                model = thumbnailUrl.highRes(),
+                                model = rememberSoftwareSafeImageRequest(thumbnailUrl.highRes()),
                                 contentDescription = "Blurred background",
                                 contentScale = ContentScale.Crop,
                                 modifier =
@@ -4154,7 +4185,7 @@ fun PlayerBackground(
                             val cm = ColorMatrix(matrix)
 
                             AsyncImage(
-                                model = Uri.parse(uri),
+                                model = rememberSoftwareSafeImageRequest(Uri.parse(uri)),
                                 contentDescription = "Custom background",
                                 contentScale = ContentScale.Crop,
                                 modifier =
@@ -5064,7 +5095,7 @@ private fun EditorialDieCutArt(
         ) {
             if (artworkUrl != null) {
                 AsyncImage(
-                    model = artworkUrl,
+                    model = rememberSoftwareSafeImageRequest(artworkUrl),
                     contentDescription = "Album Art",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

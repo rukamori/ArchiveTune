@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,6 +70,10 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.repository.moodAndGenresArtworkKey
+import moe.rukamori.archivetune.ui.component.glassAwareCardBorder
+import moe.rukamori.archivetune.ui.component.glassAwareCardColor
+import moe.rukamori.archivetune.ui.component.glassAwareSurface
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerHost
 import moe.rukamori.archivetune.ui.component.shimmer.TextPlaceholder
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -91,8 +96,11 @@ fun SearchScreen(
     val layoutDirection = LocalLayoutDirection.current
     val playerPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
-    val tonalStart = MaterialTheme.colorScheme.primaryContainer
-    val tonalMiddle = MaterialTheme.colorScheme.secondaryContainer
+    val visuals = LocalAppVisuals.current
+    val tonalStart = visuals.washStart()
+    val tonalMiddle = visuals.washMiddle()
+    val washStartAlpha = visuals.washStartAlpha()
+    val washMiddleAlpha = visuals.washMiddleAlpha()
     val gridState = rememberLazyStaggeredGridState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val scrollToTop =
@@ -166,8 +174,8 @@ fun SearchScreen(
                         .drawWithCache {
                             val brush =
                                 Brush.verticalGradient(
-                                    0f to tonalStart.copy(alpha = 0.30f),
-                                    0.42f to tonalMiddle.copy(alpha = 0.14f),
+                                    0f to tonalStart.copy(alpha = washStartAlpha),
+                                    0.42f to tonalMiddle.copy(alpha = washMiddleAlpha),
                                     1f to Color.Transparent,
                                 )
                             onDrawBehind { drawRect(brush) }
@@ -377,6 +385,8 @@ private fun SearchEntryField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val visuals = LocalAppVisuals.current
+    val flamingoShape = RoundedCornerShape(percent = 50)
     SearchBar(
         inputField = {
             SearchBarDefaults.InputField(
@@ -413,7 +423,17 @@ private fun SearchEntryField(
             if (expanded) onClick()
         },
         windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
-        modifier = modifier.fillMaxWidth(),
+        shape = if (visuals.isFlamingo()) flamingoShape else SearchBarDefaults.inputFieldShape,
+        colors =
+            if (visuals.isFlamingo()) {
+                SearchBarDefaults.colors(containerColor = glassAwareCardColor())
+            } else {
+                SearchBarDefaults.colors()
+            },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .glassAwareCardBorder(flamingoShape),
     ) {}
 }
 
@@ -428,7 +448,7 @@ private fun SearchDiscoveryTabs(
     PrimaryTabRow(
         selectedTabIndex = tabs.indexOf(selectedTab),
         modifier = modifier,
-        containerColor = Color.Transparent,
+        containerColor = glassAwareSurface(stable = Color.Transparent),
     ) {
         tabs.forEach { tab ->
             Tab(

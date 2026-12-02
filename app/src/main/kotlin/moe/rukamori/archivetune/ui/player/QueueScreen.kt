@@ -84,6 +84,8 @@ import coil3.request.ImageRequest
 import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.ui.component.glassAwareCardColor
+import moe.rukamori.archivetune.ui.component.glassAwareSurface
 import moe.rukamori.archivetune.utils.joinByBullet
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
@@ -114,7 +116,12 @@ fun QueueScreen(
         is QueueScreenState.Error -> screenState.previous
         else -> null
     }
-    val background = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+    val background =
+        if (pureBlack) {
+            Color.Black
+        } else {
+            glassAwareSurface(stable = MaterialTheme.colorScheme.surface)
+        }
     if (model == null) {
         Column(modifier.fillMaxSize().background(background).then(headerModifier), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
@@ -277,7 +284,7 @@ private fun QueueSongRow(
         entry.current -> highlight.container
         pureBlack -> colors.surface
         entry.recommended -> colors.surfaceContainer
-        else -> colors.surfaceContainerLow
+        else -> glassAwareCardColor(stable = colors.surfaceContainerLow)
     }
     val container by animateColorAsState(target, MaterialTheme.motionScheme.fastEffectsSpec(), label = "QueueRowColor")
     val highlighted = entry.current && !dragging

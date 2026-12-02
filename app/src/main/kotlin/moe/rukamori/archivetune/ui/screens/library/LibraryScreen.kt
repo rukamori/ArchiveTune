@@ -92,6 +92,8 @@ import moe.rukamori.archivetune.constants.toLibraryFilterOrder
 import moe.rukamori.archivetune.constants.toPlaylistTagOrder
 import moe.rukamori.archivetune.db.entities.TagEntity
 import moe.rukamori.archivetune.ui.component.TagsManagementDialog
+import moe.rukamori.archivetune.ui.component.glassAwareSurface
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 import moe.rukamori.archivetune.ui.utils.resetHeightOffset
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -146,8 +148,11 @@ fun LibraryScreen(
         ) { libraryFilters.size }
 
     val currentFilter = libraryFilters.getOrElse(pagerState.currentPage) { LibraryFilter.LIBRARY }
-    val tonalStart = MaterialTheme.colorScheme.primaryContainer
-    val tonalMiddle = MaterialTheme.colorScheme.secondaryContainer
+    val visuals = LocalAppVisuals.current
+    val tonalStart = visuals.washStart()
+    val tonalMiddle = visuals.washMiddle()
+    val washStartAlpha = visuals.washStartAlpha()
+    val washMiddleAlpha = visuals.washMiddleAlpha()
     val tagFilterContent: (@Composable () -> Unit)? =
         if (showTagsInLibrary) {
             {
@@ -168,7 +173,7 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .clipToBounds()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .background(MaterialTheme.colorScheme.background),
+                .background(glassAwareSurface(stable = MaterialTheme.colorScheme.background)),
     ) {
         if (!disableBlur) {
             Box(
@@ -180,8 +185,8 @@ fun LibraryScreen(
                         .drawWithCache {
                             val brush =
                                 Brush.verticalGradient(
-                                    0f to tonalStart.copy(alpha = 0.30f),
-                                    0.42f to tonalMiddle.copy(alpha = 0.14f),
+                                    0f to tonalStart.copy(alpha = washStartAlpha),
+                                    0.42f to tonalMiddle.copy(alpha = washMiddleAlpha),
                                     1f to Color.Transparent,
                                 )
                             onDrawBehind { drawRect(brush) }

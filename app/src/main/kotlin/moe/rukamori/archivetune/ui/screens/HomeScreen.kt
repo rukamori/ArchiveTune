@@ -80,6 +80,9 @@ import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.MenuState
+import moe.rukamori.archivetune.ui.component.glassAwareCardBorder
+import moe.rukamori.archivetune.ui.component.glassAwareCardColor
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
 
 private val HomeFeedMaxWidth = 1_200.dp
@@ -319,8 +322,11 @@ private fun HomeContent(
         uiState
             .takeIf { it.quickPicksMode == QuickPicks.QUICK_PICKS }
             ?.remoteQuickPicks
-    val primaryGlow = MaterialTheme.colorScheme.primaryContainer
-    val tertiaryGlow = MaterialTheme.colorScheme.tertiaryContainer
+    val visuals = LocalAppVisuals.current
+    val primaryGlow = visuals.homePrimaryGlow()
+    val tertiaryGlow = visuals.homeTertiaryGlow()
+    val primaryGlowAlpha = visuals.homePrimaryGlowAlpha()
+    val tertiaryGlowAlpha = visuals.homeTertiaryGlowAlpha()
     Box(modifier = modifier.fillMaxSize()) {
         if (uiState.showTonalBackdrop) {
             Box(
@@ -332,14 +338,14 @@ private fun HomeContent(
                         .drawWithCache {
                             val primaryBrush =
                                 Brush.radialGradient(
-                                    0f to primaryGlow.copy(alpha = 0.55f),
+                                    0f to primaryGlow.copy(alpha = primaryGlowAlpha),
                                     1f to Color.Transparent,
                                     center = Offset(size.width * 0.12f, size.height * 0.16f),
                                     radius = size.height * 0.7f,
                                 )
                             val tertiaryBrush =
                                 Brush.radialGradient(
-                                    0f to tertiaryGlow.copy(alpha = 0.42f),
+                                    0f to tertiaryGlow.copy(alpha = tertiaryGlowAlpha),
                                     1f to Color.Transparent,
                                     center = Offset(size.width * 0.94f, size.height * 0.34f),
                                     radius = size.height * 0.5f,
@@ -540,14 +546,19 @@ private fun HomeContent(
                             key = "home_account_playlists",
                             contentType = "media_shelf",
                         ) {
+                            val cardShape = MaterialTheme.shapes.extraLarge
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = MaterialTheme.shapes.extraLarge,
+                                color =
+                                    glassAwareCardColor(
+                                        stable = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    ),
+                                shape = cardShape,
                                 modifier =
                                     Modifier
                                         .animateItem()
                                         .padding(horizontal = 12.dp)
-                                        .fillMaxWidth(),
+                                        .fillMaxWidth()
+                                        .glassAwareCardBorder(cardShape),
                             ) {
                                 Column(modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
                                     AccountPlaylistsTitle(

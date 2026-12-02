@@ -76,6 +76,7 @@ import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.constants.BottomSheetAnimationSpec
 import moe.rukamori.archivetune.constants.BottomSheetSoftAnimationSpec
 import moe.rukamori.archivetune.constants.NavigationBarAnimationSpec
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 import moe.rukamori.archivetune.ui.utils.tvFocusIndicationOrNull
 
 /**
@@ -93,6 +94,18 @@ fun BottomSheet(
     collapsedContent: @Composable BoxScope.() -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val visuals = LocalAppVisuals.current
+    val sheetCorner =
+        if (!state.isExpanded) {
+            if (visuals.isFlamingo()) 24.dp else 16.dp
+        } else {
+            0.dp
+        }
+    val sheetShape =
+        RoundedCornerShape(
+            topStart = sheetCorner,
+            topEnd = sheetCorner,
+        )
     Box(
         modifier =
             modifier
@@ -104,16 +117,18 @@ fun BottomSheet(
                             .coerceAtLeast(0)
                     IntOffset(x = 0, y = y)
                 }.bottomSheetDraggable(state, onDismiss)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = if (!state.isExpanded) 16.dp else 0.dp,
-                        topEnd = if (!state.isExpanded) 16.dp else 0.dp,
-                    ),
-                ).background(
-                    backgroundColor.copy(
-                        alpha = backgroundColor.alpha * state.progress.coerceIn(0f, 1f),
-                    ),
-                ),
+                .clip(sheetShape)
+                .background(
+                    if (visuals.isFlamingo()) {
+                        glassAwareCardColor(stable = backgroundColor).copy(
+                            alpha = state.progress.coerceIn(0f, 1f),
+                        )
+                    } else {
+                        backgroundColor.copy(
+                            alpha = backgroundColor.alpha * state.progress.coerceIn(0f, 1f),
+                        )
+                    },
+                ).glassAwareCardBorder(sheetShape),
     ) {
         if (state.isExpandedOrExpanding && backHandlerEnabled) {
             BackHandler(onBack = state::collapseSoft)

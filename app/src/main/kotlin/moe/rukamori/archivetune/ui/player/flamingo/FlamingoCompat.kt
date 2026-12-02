@@ -39,21 +39,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.ui.AspectRatioFrameLayout
 import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.canvas.CanvasSource
-import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.db.entities.LyricsEntity
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.ui.menu.LyricsMenu
 import moe.rukamori.archivetune.ui.player.CanvasArtworkPlayer
 import moe.rukamori.archivetune.viewmodels.LyricsRenderViewModel
 
-// TODO(flamingo): These preference keys came from the upstream Flamingo port and have no
-// equivalents here. They are local keys so the toggles remain functional, but they are not
-// connected to ArchiveTune's settings screens yet.
+// The upstream Flamingo toggles below have no ArchiveTune equivalents. They remain local keys so
+// the port's controls stay functional; the app's real TranslateLyricsKey is used for translation
+// instead (see FlamingoPlayer).
+// TODO(flamingo): expose these keys in ArchiveTune's settings screens once the corresponding
+// AI-romanization / procedural-artwork features are available in this codebase.
 val AiRomanizeLyricsKey = booleanPreferencesKey("flamingoAiRomanizeLyrics")
 val AutoAiRomanizeLyricsKey = booleanPreferencesKey("flamingoAutoAiRomanizeLyrics")
 val AutoTranslateExcludedLanguagesKey =
     stringSetPreferencesKey("flamingoAutoTranslateExcludedLanguages")
-val AutoTranslateLyricsKey = booleanPreferencesKey("flamingoAutoTranslateLyrics")
 val FlamingoHideSlideBarKey = booleanPreferencesKey("flamingoHideSlideBar")
 val ProceduralArtworkEnabledKey = booleanPreferencesKey("flamingoProceduralArtworkEnabled")
 
@@ -74,12 +74,6 @@ fun flamingoShouldAutoTranslate(
     lyrics.isNotBlank() &&
         targetLanguage.isNotBlank() &&
         targetLanguage !in excludedLanguageCodes
-
-// TODO(flamingo): FormatEntity has no isLossless() helper; derive it from the codec strings.
-fun FormatEntity.isLossless(): Boolean =
-    listOf(codecs, mimeType).any { value ->
-        listOf("FLAC", "ALAC", "WAV", "PCM", "APE").any { value.contains(it, ignoreCase = true) }
-    }
 
 // TODO(flamingo): The kyant backdrop library is not a dependency here. These no-op wrappers
 // keep the glass popups laid out correctly with an opaque scrim instead of a real backdrop.
@@ -117,8 +111,9 @@ fun Modifier.drawBackdrop(
 // not supported by CanvasArtworkPlayer yet.
 class CanvasLoopSync
 
-// TODO(flamingo): No inline music-video player exists in this repo. When video artwork state
-// becomes available, feed its URLs into CanvasArtworkPlayer; until then render an empty box.
+// No separate inline video player exists in this repo, so the real CanvasArtworkPlayer is used
+// directly for music-video artwork. TODO(flamingo): upstream InlineVideoPlayer controls and
+// LocalVideoPlaybackFailed reporting still need to be ported.
 data class FlamingoVideoArtworkState(
     val primaryUrl: String? = null,
     val fallbackUrl: String? = null,
@@ -157,7 +152,7 @@ fun ProceduralArtworkFallback(
     modifier: Modifier = Modifier,
 ) {
     AsyncImage(
-        model = artworkUrl,
+        model = rememberFlamingoSoftwareImageRequest(artworkUrl),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,

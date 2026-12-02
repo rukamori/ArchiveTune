@@ -440,6 +440,12 @@
     <string name="app_icon_details">Icon details</string>
     <string name="app_icon_use">Use this icon</string>
     <string name="theme">Theme</string>
+    <string name="app_theme_mode">App style</string>
+    <string name="app_theme_mode_desc">Choose the app-wide look. Applies instantly, no restart needed.</string>
+    <string name="app_theme_mode_stable">Rukamori stable</string>
+    <string name="app_theme_mode_flamingo">Flamingo</string>
+    <string name="flamingo_player_override">Use custom player style in Flamingo</string>
+    <string name="flamingo_player_override_desc">Flamingo mode forces the Flamingo player by default. Turn this on to keep your selected player design instead.</string>
     <string name="enable_dynamic_theme">Enable dynamic theme</string>
     <string name="wallpaper_permission">Wallpaper color permission</string>
     <string name="wallpaper_permission_desc">Grant storage permission to extract colors from your wallpaper on older devices</string>

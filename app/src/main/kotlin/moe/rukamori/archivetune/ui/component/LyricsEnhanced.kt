@@ -14,6 +14,7 @@
 package moe.rukamori.archivetune.ui.component
 
 import android.app.Activity
+import android.os.Build
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -159,6 +160,8 @@ fun LyricsEnhanced(
     sourceLabel: AnnotatedString? = null,
     textColorOverride: Color? = null,
     lyricsLineBlurOverride: Boolean? = null,
+    translationVisibleOverride: Boolean? = null,
+    phoneticVisibleOverride: Boolean? = null,
     backdropHazeState: HazeState = rememberHazeState(),
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
@@ -197,9 +200,11 @@ fun LyricsEnhanced(
     var showShareImageDialog by remember { mutableStateOf(false) }
 
     val showTranslations =
-        preparedLyrics?.hasTranslations == true && preferences?.showTranslations == true
+        preparedLyrics?.hasTranslations == true &&
+            (translationVisibleOverride ?: preferences?.showTranslations ?: true)
     val showPhonetics =
-        preparedLyrics?.lines?.any { line -> line.romanizedText != null || line.phonetics.isNotEmpty() } == true
+        preparedLyrics?.lines?.any { line -> line.romanizedText != null || line.phonetics.isNotEmpty() } == true &&
+            (phoneticVisibleOverride ?: true)
     val baseLayoutDirection = LocalLayoutDirection.current
     val lyricsLayoutDirection =
         remember(preparedLyrics?.lines, baseLayoutDirection) {
@@ -216,6 +221,9 @@ fun LyricsEnhanced(
 
     val isSynced = preparedLyrics?.syncType != null && preparedLyrics.syncType != LyricsSyncType.PLAIN
     val isWordSyncedFormat = preparedLyrics?.syncType == LyricsSyncType.WORD
+    // Accompanist's karaoke list calls Trace.isEnabled(), which is API 29+, during measure.
+    // LDPlayer reports API 28, so use the plain list renderer there instead of crashing.
+    val useLegacySyncedLyricsRenderer = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
     val lyricsEntries: List<LyricsEntry> =
         remember(preparedLyrics) {
@@ -444,6 +452,19 @@ fun LyricsEnhanced(
                 }
             }
         }
+    val legacySyncedLyrics =
+        remember(selectionLines) {
+            PlainLyrics(
+                items =
+                    selectionLines.map { line ->
+                        PlainLyricLine(
+                            itemId = line.itemId,
+                            selectionId = line.selectionId,
+                            text = line.text,
+                        )
+                    },
+            )
+        }
     val selectedLineKeySnapshot = selectedLineKeys.toList()
     val selectedLineKeySet = remember(selectedLineKeySnapshot) { selectedLineKeySnapshot.toSet() }
     val dismissSelection = {
@@ -560,9 +581,36 @@ fun LyricsEnhanced(
             }
 
             else -> {
-                BoxWithConstraints(
-                    modifier = Modifier.fillMaxSize(),
-                ) {
+                if (useLegacySyncedLyricsRenderer) {
+                    PlainLyricsView(
+                        lines = legacySyncedLyrics,
+                        listState = plainLyricsListState,
+                        selectedLineKeys = selectedLineKeySet,
+                        sourceLabel = sourceLabel,
+                        textColor = textColor,
+                        textStyle = normalTextStyle,
+                        onLineClicked = { lineKey ->
+                            if (isSelectionModeActive) toggleSelectedLine(lineKey)
+                        },
+                        onLinePressed = { lineKey ->
+                            if (!isSelectionModeActive) {
+                                isSelectionModeActive = true
+                                if (!selectedLineKeys.contains(lineKey)) {
+                                    selectedLineKeys.add(lineKey)
+                                }
+                            } else if (!selectedLineKeys.contains(lineKey)) {
+                                toggleSelectedLine(lineKey)
+                            }
+                        },
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .hazeSource(backdropHazeState, zIndex = 1f),
+                    )
+                } else {
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                     val lyricsViewportAnchor =
                         remember(maxHeight, singerLaneHeight) {
                             LyricsAnchor.Fixed(lyricsFocusAnchor(maxHeight) + singerLaneHeight)
@@ -642,6 +690,7 @@ fun LyricsEnhanced(
                             )
                         }
                     }
+                }
                 }
             }
         }

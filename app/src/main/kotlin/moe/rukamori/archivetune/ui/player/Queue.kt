@@ -59,17 +59,17 @@ import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.ui.component.BottomSheetState
 import moe.rukamori.archivetune.ui.component.LocalBottomSheetPageState
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.TextFieldDialog
+import moe.rukamori.archivetune.ui.component.glassAwareSurface
 import moe.rukamori.archivetune.ui.menu.AddToPlaylistDialog
 import moe.rukamori.archivetune.ui.menu.PlayerMenu
+import moe.rukamori.archivetune.ui.theme.rememberEffectivePlayerDesignStyle
 import moe.rukamori.archivetune.ui.utils.ShowMediaInfo
 import moe.rukamori.archivetune.utils.oem.SystemMediaControlResolver
-import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.QueueViewModel
 
@@ -187,7 +187,12 @@ fun Queue(
             sheetState = sheetState,
             sheetMaxWidth = Dp.Unspecified,
             modifier = Modifier.fillMaxSize(),
-            containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+            containerColor =
+                if (pureBlack) {
+                    Color.Black
+                } else {
+                    glassAwareSurface(stable = MaterialTheme.colorScheme.surface)
+                },
             contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface,
             dragHandle = null,
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
@@ -236,7 +241,7 @@ internal fun QueueFooter(
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
     val sleepTimerEnabled = chrome.sleepTimerEnabled
     val sleepTimerTimeLeft = chrome.sleepTimerTimeLeft
-    val playerDesignStyle by rememberEnumPreference(key = PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
+    val playerDesignStyle = rememberEffectivePlayerDesignStyle()
     val (showCodecOnPlayer) = rememberPreference(booleanPreferencesKey("show_codec_on_player"), false)
 
     Box(
@@ -253,9 +258,16 @@ internal fun QueueFooter(
                         onExpandQueue()
                     }
                 }
-            }
-            .clickable(onClickLabel = stringResource(R.string.queue), onClick = onExpandQueue),
+            },
     ) {
+        // Keep the queue-opening click on a background layer. Child lyric/queue buttons are drawn
+        // above it and receive their own clicks instead of being swallowed by the footer.
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clickable(onClickLabel = stringResource(R.string.queue), onClick = onExpandQueue),
+        )
         when (playerDesignStyle) {
             PlayerDesignStyle.V2 -> {
                 QueueCollapsedContentV2(

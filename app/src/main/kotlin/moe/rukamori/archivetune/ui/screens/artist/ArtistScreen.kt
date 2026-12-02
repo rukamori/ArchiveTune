@@ -120,6 +120,7 @@ import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.AlbumGridItem
+import moe.rukamori.archivetune.ui.component.FrostedHeaderPill
 import moe.rukamori.archivetune.ui.component.HideOnScrollFAB
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.ImmersiveArtwork
@@ -131,6 +132,9 @@ import moe.rukamori.archivetune.ui.component.ImmersiveSectionHeader
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.SongListItem
 import moe.rukamori.archivetune.ui.component.YouTubeGridItem
+import moe.rukamori.archivetune.ui.component.glassAwareCardBorder
+import moe.rukamori.archivetune.ui.component.glassAwareCardColor
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 import moe.rukamori.archivetune.ui.component.YouTubeListItem
 import moe.rukamori.archivetune.ui.component.immersiveTopAppBarColors
 import moe.rukamori.archivetune.ui.component.rememberImmersiveDetailColors
@@ -599,16 +603,27 @@ fun ArtistScreen(
                         // Show "View All" if more songs available
                         if (filteredLibrarySongs.size > 5) {
                             item {
+                                val visuals = LocalAppVisuals.current
+                                val viewAllShape =
+                                    if (visuals.isFlamingo()) {
+                                        RoundedCornerShape(percent = 50)
+                                    } else {
+                                        RoundedCornerShape(12.dp)
+                                    }
                                 Surface(
                                     onClick = {
                                         navController.navigate("artist/${viewModel.artistId}/songs")
                                     },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = immersiveColors.content.copy(alpha = 0.08f),
+                                    shape = viewAllShape,
+                                    color =
+                                        glassAwareCardColor(
+                                            stable = immersiveColors.content.copy(alpha = 0.08f),
+                                        ),
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .glassAwareCardBorder(viewAllShape),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.view_all),
@@ -915,12 +930,14 @@ fun ArtistScreen(
                 animationSpec = tween(200),
                 label = "titleAlpha",
             )
-            Text(
-                text = artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: "",
-                modifier = Modifier.alpha(animatedAlpha),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            FrostedHeaderPill {
+                Text(
+                    text = artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: "",
+                    modifier = Modifier.alpha(animatedAlpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         navigationIcon = {
             IconButton(
@@ -1202,13 +1219,15 @@ private fun ArtistNewReleaseSection(
             shape = MaterialTheme.shapes.large,
             colors =
                 CardDefaults.cardColors(
-                    containerColor = colors.content.copy(alpha = 0.07f),
+                    containerColor =
+                        glassAwareCardColor(stable = colors.content.copy(alpha = 0.07f)),
                     contentColor = colors.content,
                 ),
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .widthIn(max = ArtistContentMaxWidth),
+                    .widthIn(max = ArtistContentMaxWidth)
+                    .glassAwareCardBorder(MaterialTheme.shapes.large),
         ) {
             Row(
                 modifier =

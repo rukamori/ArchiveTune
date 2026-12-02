@@ -206,6 +206,8 @@ fun LyricsScreen(
     onQueueClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     backHandlerEnabled: Boolean = true,
+    /** False when this screen replaces the player entirely; transport/seek controls are hidden. */
+    showControls: Boolean = true,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -541,7 +543,7 @@ fun LyricsScreen(
                     )
 
                     AnimatedVisibility(
-                        visible = controlsVisible,
+                        visible = showControls && controlsVisible,
                         enter =
                             expandHorizontally(
                                 animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
@@ -624,7 +626,7 @@ fun LyricsScreen(
                 )
 
                 AnimatedVisibility(
-                    visible = controlsVisible,
+                    visible = showControls && controlsVisible,
                     enter =
                         expandVertically(
                             animationSpec = spring(dampingRatio = 1f, stiffness = CONTROLS_MOTION_STIFFNESS),
@@ -812,7 +814,7 @@ private fun AppleMusicBackground(
         ) { thumbnailUrl ->
             if (thumbnailUrl != null) {
                 AsyncImage(
-                    model = thumbnailUrl,
+                    model = rememberOfflineArtworkImageRequest(thumbnailUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier =
@@ -906,7 +908,7 @@ private fun AppleMusicTrackHeader(
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
-                model = mediaMetadata.thumbnailUrl,
+                model = rememberOfflineArtworkImageRequest(mediaMetadata.thumbnailUrl),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

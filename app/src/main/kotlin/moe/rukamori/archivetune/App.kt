@@ -395,7 +395,10 @@ class App :
         return ImageLoader
             .Builder(this)
             .crossfade(true)
-            .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            // Hardware bitmaps cannot be drawn into software-backed Compose layers (LDPlayer/
+            // API 28: "Software rendering doesn't support hardware bitmaps"). Keep every Coil
+            // image software-backed so shared-element transitions and blur layers stay safe.
+            .allowHardware(false)
             .diskCache(diskCache)
             .diskCachePolicy(imageCacheConfig.policy)
             .components {

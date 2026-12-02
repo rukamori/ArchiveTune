@@ -258,10 +258,11 @@ fun MenuHero(
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = glassAwareCardColor(stable = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier =
             modifier
                 .fillMaxWidth()
+                .glassAwareCardBorder(MaterialTheme.shapes.extraLarge)
                 .menuEntrance(),
     ) {
         Column(

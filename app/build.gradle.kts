@@ -60,7 +60,7 @@ val hasReleaseSigningConfig =
 android {
     namespace = "moe.rukamori.archivetune"
     compileSdk = 37
-    ndkVersion = "30.0.16248370"
+    ndkVersion = "27.1.12297006"
     compileSdkMinor = 2
 
     defaultConfig {

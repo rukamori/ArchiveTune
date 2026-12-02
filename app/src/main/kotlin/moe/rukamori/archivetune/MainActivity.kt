@@ -241,7 +241,6 @@ import moe.rukamori.archivetune.constants.PauseSearchHistoryKey
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.PureBlackKey
 import moe.rukamori.archivetune.constants.RemindAfterKey
 import moe.rukamori.archivetune.constants.SYSTEM_DEFAULT
@@ -320,11 +319,13 @@ import moe.rukamori.archivetune.ui.screens.search.decodeOnlineSearchQuery
 import moe.rukamori.archivetune.ui.screens.search.onlineSearchResultRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.screens.settings.NavigationTab
+import moe.rukamori.archivetune.ui.theme.AppThemeModeProvider
 import moe.rukamori.archivetune.ui.theme.ArchiveTuneTheme
 import moe.rukamori.archivetune.ui.theme.ColorSaver
 import moe.rukamori.archivetune.ui.theme.DefaultThemeColor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.theme.extractWallpaperThemeColor
+import moe.rukamori.archivetune.ui.theme.rememberEffectivePlayerDesignStyle
 import moe.rukamori.archivetune.ui.utils.LocalIsTvDevice
 import moe.rukamori.archivetune.ui.utils.TvRippleThemeConfiguration
 import moe.rukamori.archivetune.ui.utils.appBarScrollBehavior
@@ -897,6 +898,7 @@ class MainActivity : ComponentActivity() {
                 fontPreference = fontPreference,
                 customFontUri = customFontUri,
             ) {
+                AppThemeModeProvider {
                 val navController = rememberNavController()
                 val onboardingViewModel: OnboardingViewModel = hiltViewModel()
                 val onboardingState by onboardingViewModel.screenState.collectAsStateWithLifecycle()
@@ -937,7 +939,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    return@ArchiveTuneTheme
+                    return@AppThemeModeProvider
                 }
 
                 if (requiredUpdate && startupUpdateViewModel != null) {
@@ -951,7 +953,7 @@ class MainActivity : ComponentActivity() {
                             onReleaseChecked = { presentedUpdateVersion = it?.version },
                         )
                     }
-                    return@ArchiveTuneTheme
+                    return@AppThemeModeProvider
                 }
 
                 BoxWithConstraints(
@@ -1181,10 +1183,7 @@ class MainActivity : ComponentActivity() {
                         key = PlayerBackgroundStyleKey,
                         defaultValue = PlayerBackgroundStyle.DEFAULT,
                     )
-                    val playerDesignStyle by rememberEnumPreference(
-                        key = PlayerDesignStyleKey,
-                        defaultValue = PlayerDesignStyle.V4,
-                    )
+                    val playerDesignStyle = rememberEffectivePlayerDesignStyle()
 
                     val aodModeEnabled by remember(playerConnection) {
                         playerConnection?.aodModeEnabled ?: MutableStateFlow(false)
@@ -2765,6 +2764,7 @@ class MainActivity : ComponentActivity() {
                             openSearch()
                         }
                     }
+                }
                 }
             }
         }

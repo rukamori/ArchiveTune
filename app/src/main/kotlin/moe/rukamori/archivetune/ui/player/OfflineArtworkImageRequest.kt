@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 
 @Composable
 internal fun rememberOfflineArtworkImageRequest(imageUrl: String?): ImageRequest? {
@@ -24,10 +25,14 @@ internal fun rememberOfflineArtworkImageRequest(imageUrl: String?): ImageRequest
                 ImageRequest
                     .Builder(context)
                     .data(url)
-                    .memoryCacheKey(url)
-                    .diskCacheKey(url)
+                    // Isolate software bitmaps: Coil ignores allowHardware in its default cache
+                    // key, so reusing the hardware key can return a hardware bitmap to a
+                    // software-rendered Compose layer (LDPlayer/API 28 crash).
+                    .memoryCacheKey("software-safe:$url")
+                    .diskCacheKey("software-safe:$url")
                     .diskCachePolicy(CachePolicy.ENABLED)
                     .networkCachePolicy(CachePolicy.ENABLED)
+                    .allowHardware(false)
                     .build()
             }
     }

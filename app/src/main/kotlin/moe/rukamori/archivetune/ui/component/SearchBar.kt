@@ -103,7 +103,8 @@ fun TopSearch(
     shape: Shape = SearchBarDefaults.inputFieldShape,
     colors: SearchBarColors =
         SearchBarDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor =
+                glassAwareCardColor(stable = MaterialTheme.colorScheme.surfaceContainerLow),
         ),
     tonalElevation: Dp = SearchBarDefaults.TonalElevation,
     windowInsets: WindowInsets = WindowInsets.systemBars,
@@ -208,7 +209,8 @@ fun TopSearch(
                         top = animatedSurfaceTopPadding,
                         start = startPadding,
                         end = endPadding,
-                    ).size(width = width, height = height),
+                    ).size(width = width, height = height)
+                    .glassAwareCardBorder(animatedShape),
         ) {
             Column {
                 SearchBarInputField(

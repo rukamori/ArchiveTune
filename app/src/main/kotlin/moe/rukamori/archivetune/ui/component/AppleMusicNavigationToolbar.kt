@@ -57,6 +57,7 @@ import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.constants.NavigationBarHeight
 import moe.rukamori.archivetune.constants.NavigationBarMaxWidth
 import moe.rukamori.archivetune.ui.screens.Screens
+import moe.rukamori.archivetune.ui.theme.LocalAppVisuals
 
 @Composable
 internal fun AppleMusicNavigationToolbar(
@@ -84,7 +85,8 @@ internal fun AppleMusicNavigationToolbar(
         animationSpec = if (animationsDisabled) snap() else motionScheme.fastEffectsSpec(),
         label = "appleMusicSelectionAlpha",
     )
-    val indicatorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val visuals = LocalAppVisuals.current
+    val indicatorColor = visuals.navigationIndicatorColor()
     Box(
         modifier = modifier
             .fillMaxWidth()

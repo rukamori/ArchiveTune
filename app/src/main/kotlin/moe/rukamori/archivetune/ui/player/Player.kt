@@ -172,7 +172,6 @@ import moe.rukamori.archivetune.constants.PlayerCustomBrightnessKey
 import moe.rukamori.archivetune.constants.PlayerCustomContrastKey
 import moe.rukamori.archivetune.constants.PlayerCustomImageUriKey
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
-import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.QueuePeekHeight
 import moe.rukamori.archivetune.constants.ShowPlayerVolumeBarKey
 import moe.rukamori.archivetune.constants.SliderStyle
@@ -196,6 +195,7 @@ import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
 import moe.rukamori.archivetune.ui.screens.buildLoginRoute
 import moe.rukamori.archivetune.ui.screens.settings.DarkMode
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
+import moe.rukamori.archivetune.ui.theme.rememberEffectivePlayerDesignStyle
 import moe.rukamori.archivetune.ui.utils.LocalIsTvDevice
 import moe.rukamori.archivetune.ui.utils.ShowMediaInfo
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -347,10 +347,7 @@ fun BottomSheetPlayer(
                 }
             }
         }
-    val playerDesignStyle by rememberEnumPreference(
-        key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V4,
-    )
+    val playerDesignStyle = rememberEffectivePlayerDesignStyle()
     val showPlayerVolumeBar by rememberPreference(
         key = ShowPlayerVolumeBarKey,
         defaultValue = true,
@@ -996,6 +993,21 @@ fun BottomSheetPlayer(
     var isLyricsScreenVisible by rememberSaveable {
         mutableStateOf(false)
     }
+
+    // Lyrics belong only to the expanded sheet. Collapsing always dismisses them, and no lyrics
+    // button can re-open them while the sheet is minimized.
+    LaunchedEffect(state.targetAnchor, isLyricsScreenVisible) {
+        if (state.targetAnchor != EXPANDED_ANCHOR && isLyricsScreenVisible) {
+            isLyricsScreenVisible = false
+        }
+    }
+
+    val openLyrics: () -> Unit = {
+        if (state.isExpandedOrExpanding) {
+            isLyricsScreenVisible = true
+        }
+    }
+
     val openQueue =
         remember(state, queueViewModel) {
             {
@@ -1337,7 +1349,11 @@ fun BottomSheetPlayer(
             val isLandscape = maxWidth > maxHeight
 
             val dynamicQueuePeekHeight =
-                if (playerDesignStyle == PlayerDesignStyle.V5 || playerDesignStyle == PlayerDesignStyle.V11) {
+                if (playerDesignStyle == PlayerDesignStyle.FLAMINGO) {
+                    // Flamingo renders its queue inside the player itself. An empty queue footer
+                    // here would overlay the Flamingo lyrics/queue buttons and steal their taps.
+                    0.dp
+                } else if (playerDesignStyle == PlayerDesignStyle.V5 || playerDesignStyle == PlayerDesignStyle.V11) {
                     0.dp
                 } else if (playerDesignStyle == PlayerDesignStyle.V9) {
                     88.dp +
@@ -1379,7 +1395,7 @@ fun BottomSheetPlayer(
                         sleepTimerTimeLeft = sleepTimerTimeLeft,
                         onCollapseClick = { state.collapseSoft() },
                         onQueueClick = openQueue,
-                        onLyricsClick = { isLyricsScreenVisible = true },
+                        onLyricsClick = openLyrics,
                         onSliderValueChange = onSliderValueChange,
                         onSliderValueChangeFinished = onSliderValueChangeFinished,
                         onSleepTimerClick = onPlayerSleepTimerClick,
@@ -1579,7 +1595,7 @@ fun BottomSheetPlayer(
                             canvasFallbackUrl = artworkCanvas?.videoUrl,
                             onCollapseClick = { state.collapseSoft() },
                             onQueueClick = openQueue,
-                            onLyricsClick = { isLyricsScreenVisible = true },
+                            onLyricsClick = openLyrics,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
                             landscape = true,
@@ -1615,7 +1631,7 @@ fun BottomSheetPlayer(
                             iconButtonColor = iconButtonColor,
                             onCollapseClick = { state.collapseSoft() },
                             onQueueClick = openQueue,
-                            onLyricsClick = { isLyricsScreenVisible = true },
+                            onLyricsClick = openLyrics,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
                             onSleepTimerClick = {
@@ -1692,7 +1708,9 @@ fun BottomSheetPlayer(
                             contentBottomPadding = queueCollapsedHeight,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
-                            onLyricsVisibilityChange = { isLyricsScreenVisible = true },
+                            onLyricsVisibilityChange = { visible ->
+                                isLyricsScreenVisible = visible && state.isExpandedOrExpanding
+                            },
                             modifier = Modifier.fillMaxSize().nestedScroll(state.preUpPostDownNestedScrollConnection),
                         )
                     }
@@ -1904,7 +1922,7 @@ fun BottomSheetPlayer(
                             canvasFallbackUrl = artworkCanvas?.videoUrl,
                             onCollapseClick = { state.collapseSoft() },
                             onQueueClick = openQueue,
-                            onLyricsClick = { isLyricsScreenVisible = true },
+                            onLyricsClick = openLyrics,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
                             gradientColors = gradientColors,
@@ -1939,7 +1957,7 @@ fun BottomSheetPlayer(
                             iconButtonColor = iconButtonColor,
                             onCollapseClick = { state.collapseSoft() },
                             onQueueClick = openQueue,
-                            onLyricsClick = { isLyricsScreenVisible = true },
+                            onLyricsClick = openLyrics,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
                             onSleepTimerClick = {
@@ -2016,7 +2034,9 @@ fun BottomSheetPlayer(
                             contentBottomPadding = queueCollapsedHeight,
                             onSliderValueChange = onSliderValueChange,
                             onSliderValueChangeFinished = onSliderValueChangeFinished,
-                            onLyricsVisibilityChange = { isLyricsScreenVisible = true },
+                            onLyricsVisibilityChange = { visible ->
+                                isLyricsScreenVisible = visible && state.isExpandedOrExpanding
+                            },
                             modifier = Modifier.fillMaxSize().nestedScroll(state.preUpPostDownNestedScrollConnection),
                         )
                     }
@@ -2057,7 +2077,7 @@ fun BottomSheetPlayer(
                 viewModel = queueViewModel,
                 peekHeight = dynamicQueuePeekHeight,
                 onExpandQueue = openQueue,
-                onShowLyrics = { isLyricsScreenVisible = true },
+                onShowLyrics = openLyrics,
                 TextBackgroundColor = TextBackgroundColor,
                 textButtonColor = textButtonColor,
                 iconButtonColor = iconButtonColor,
@@ -2066,17 +2086,19 @@ fun BottomSheetPlayer(
             )
         }
 
-        mediaMetadata?.let { metadata ->
-            MikoLyricsTransition(
-                visible = isLyricsScreenVisible,
-                backHandlerEnabled = isLyricsScreenVisible && state.isExpandedOrExpanding,
-                mediaMetadata = metadata,
-                navController = navController,
-                lyricsSyncOffset = lyricsSyncOffset,
-                onLyricsSyncOffsetChange = { lyricsSyncOffsetViewModel.setOffset(metadata.id, it) },
-                onDismiss = { isLyricsScreenVisible = false },
-                onQueueClick = openQueue,
-            )
+        if (state.isExpandedOrExpanding) {
+            mediaMetadata?.let { metadata ->
+                MikoLyricsTransition(
+                    visible = isLyricsScreenVisible,
+                    backHandlerEnabled = isLyricsScreenVisible,
+                    mediaMetadata = metadata,
+                    navController = navController,
+                    lyricsSyncOffset = lyricsSyncOffset,
+                    onLyricsSyncOffsetChange = { lyricsSyncOffsetViewModel.setOffset(metadata.id, it) },
+                    onDismiss = { isLyricsScreenVisible = false },
+                    onQueueClick = openQueue,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -2200,6 +2222,8 @@ private fun MikoLyricsTransition(
                     onLyricsSyncOffsetChange = onLyricsSyncOffsetChange,
                     onQueueClick = onQueueClick,
                     backHandlerEnabled = backHandlerEnabled,
+                    // Miko full-screen lyrics replaces the player controls entirely.
+                    showControls = false,
                 )
             }
         }
@@ -2319,8 +2343,8 @@ private fun BackdropBlurApi30(
                         ImageRequest
                             .Builder(context)
                             .data(model)
-                            .memoryCacheKey(model)
-                            .diskCacheKey(model)
+                            .memoryCacheKey("software-safe:$model")
+                            .diskCacheKey("software-safe:$model")
                             .diskCachePolicy(CachePolicy.ENABLED)
                             .networkCachePolicy(CachePolicy.ENABLED)
                             .allowHardware(false)

@@ -291,6 +291,30 @@ private fun getSizeFromQuality(quality: ImageQuality): Int {
     }
 }
 
+/**
+ * Builds an [ImageRequest] that never produces a hardware bitmap. Flamingo artwork is rendered
+ * into Compose layers that may be software-backed on older/emulated devices, where hardware
+ * bitmaps throw "Software rendering doesn't support hardware bitmaps".
+ */
+@Composable
+internal fun rememberFlamingoSoftwareImageRequest(data: Any?): ImageRequest? {
+    val context = LocalContext.current
+    return remember(context, data) {
+        data?.let {
+            // Use a separate cache namespace so a hardware bitmap cached by another screen
+            // cannot be reused here and drawn into a software-rendered Compose layer.
+            val cacheKey = "flamingo-software:${it}"
+            ImageRequest
+                .Builder(context)
+                .data(it)
+                .memoryCacheKey(cacheKey)
+                .diskCacheKey(cacheKey)
+                .allowHardware(false)
+                .build()
+        }
+    }
+}
+
 @Composable
 private fun flamingoImageRequest(
     url: Any?,
@@ -299,11 +323,16 @@ private fun flamingoImageRequest(
     if (url == null) return null
     val context = LocalContext.current
     return remember(url, imageQuality) {
+        // Keep software-decoded artwork out of the default hardware-bitmap cache entries.
+        val cacheKey = "flamingo-software:${url}:$imageQuality"
         ImageRequest
             .Builder(context)
             .data(url)
+            .memoryCacheKey(cacheKey)
+            .diskCacheKey(cacheKey)
             .crossfade(true)
-            .allowHardware(true)
+            // Software-rendered surfaces (e.g. LDPlayer on API 28) cannot sample hardware bitmaps.
+            .allowHardware(false)
             .apply {
                 if (imageQuality != ImageQuality.RAW) {
                     val px = getSizeFromQuality(imageQuality)

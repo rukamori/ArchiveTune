@@ -30,6 +30,12 @@ data class FormatEntity(
 
 fun FormatEntity.containerLabel(): String = mimeType.substringAfter("/").substringBefore(";").uppercase()
 
+/** True for codecs that carry bit-exact audio (restored from the repo's earlier implementation). */
+fun FormatEntity.isLossless(): Boolean {
+    val rawCodec = codecs.ifBlank { mimeType.substringAfter("/") }.uppercase()
+    return listOf("FLAC", "ALAC", "WAV", "PCM", "APE").any(rawCodec::contains)
+}
+
 fun FormatEntity.codecLabel(): String {
     val rawCodec = codecs.ifBlank { mimeType.substringAfter("/") }.uppercase()
     val rawMime = mimeType.substringAfter("/").substringBefore(";").uppercase()

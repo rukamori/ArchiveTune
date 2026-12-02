@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
@@ -179,7 +180,10 @@ fun LyricsImageCard(
             ImageRequest
                 .Builder(context)
                 .data(coverArtUrl)
+                .memoryCacheKey("software-safe:lyrics-card:$coverArtUrl")
+                .diskCacheKey("software-safe:lyrics-card:$coverArtUrl")
                 .crossfade(true)
+                .allowHardware(false)
                 .build(),
         )
     val cardShape = MaterialTheme.shapes.large

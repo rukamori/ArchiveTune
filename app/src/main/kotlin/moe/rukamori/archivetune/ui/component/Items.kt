@@ -1850,7 +1850,7 @@ fun ItemThumbnail(
                         ImageRequest
                             .Builder(context)
                             .data(currentUrl)
-                            .allowHardware(true)
+                            .allowHardware(false)
                             .apply {
                                 if (guardedWidthPx != null && guardedHeightPx != null) {
                                     size(guardedWidthPx, guardedHeightPx)
@@ -1971,7 +1971,7 @@ fun LocalThumbnail(
                 ImageRequest
                     .Builder(context)
                     .data(thumbnailUrl)
-                    .allowHardware(true)
+                    .allowHardware(false)
                     .apply {
                         if (widthPx != null && heightPx != null) {
                             size(widthPx, heightPx)
@@ -2059,7 +2059,7 @@ fun PlaylistThumbnail(
                                 ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
                             ),
                         ).size(sizePx, sizePx)
-                        .allowHardware(true)
+                        .allowHardware(false)
                         .build()
                 }
             AsyncImage(
@@ -2099,7 +2099,7 @@ fun PlaylistThumbnail(
                                         ytimgResizePolicy = YtimgResizePolicy.PreserveOriginal,
                                     ),
                                 ).size(halfPx, halfPx)
-                                .allowHardware(true)
+                                .allowHardware(false)
                                 .build()
                         }
                     AsyncImage(
