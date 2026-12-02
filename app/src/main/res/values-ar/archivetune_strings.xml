@@ -444,9 +444,7 @@
     <string name="android_auto_mixes_and_radios">الخلطات والراديو</string>
     <string name="android_auto_sort_playlist">فرز قائمة التشغيل</string>
     <string name="android_auto_sort_option_format">%1$s - %2$s</string>
-    <string name="audio_crossfade_title">التلاشي المتقاطع</string>
     <string name="audio_crossfade_description">تداخل الأغنية التالية أثناء تلاشي الأغنية الحالية.</string>
-    <string name="audio_crossfade_dialog_title">مدة التلاشي المتقاطع</string>
     <string name="audio_crossfade_seconds">%1$s ث</string>
     <string name="crossfade_gapless_title">تخطي ألبومات التشغيل المتواصل</string>
     <string name="crossfade_gapless_description">عدم تطبيق التلاشي المتقاطع على الأغاني المتتالية من نفس الألبوم.</string>

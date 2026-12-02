@@ -390,9 +390,7 @@
     <plurals name="seconds">
         <item quantity="other">%d秒</item>
     </plurals>
-    <string name="audio_crossfade_title">交錯淡入淡出</string>
     <string name="audio_crossfade_description">在前一首歌曲淡出時交錯播放下一首。</string>
-    <string name="audio_crossfade_dialog_title">交錯淡入淡出持續時間</string>
     <string name="audio_crossfade_seconds">%1$s秒</string>
     <string name="crossfade_gapless_title">無縫專輯不套用交錯淡入淡出</string>
     <string name="crossfade_gapless_description">不對同一張專輯中的連續歌曲進行交錯淡入淡出處理。</string>

@@ -158,9 +158,7 @@
     <string name="clear_canvas_cache_dialog">Sind sie sich sicher, dass sie alle zwischengespeicherten Canvas leeren wollen?</string>
     <string name="playlist_private_title">Diese playlist war privat</string>
     <string name="playlist_private_desc">Du hast keinen Zugriff auf diese Playlist.</string>
-    <string name="audio_crossfade_title">Überblendung</string>
     <string name="audio_crossfade_description">Gestaltet den Übergänge zwischen Songs durch Überblenden sanfter.</string>
-    <string name="audio_crossfade_dialog_title">Überblendungsdauer</string>
     <string name="music_recognition_tap_to_listen">Zum Anhören antippen</string>
     <string name="music_recognition_listening">Ich höre zu…</string>
     <string name="music_recognition_processing">Verarbeitung…</string>

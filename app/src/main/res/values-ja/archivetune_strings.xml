@@ -620,9 +620,7 @@
         <item quantity="one">1 second</item>
         <item quantity="other">%d秒</item>
     </plurals>
-    <string name="audio_crossfade_title">クロスフェード</string>
     <string name="audio_crossfade_description">現在の曲がフェードアウトする間に次の曲を重ねます。</string>
-    <string name="audio_crossfade_dialog_title">クロスフェードの長さ</string>
     <string name="audio_crossfade_seconds">%1$s 秒</string>
     <string name="crossfade_gapless_title">ギャップレスアルバムをスキップする</string>
     <string name="crossfade_gapless_description">同じアルバムの連続した曲をクロスフェードしないでください。</string>

@@ -117,7 +117,7 @@ val LocalPreferenceGroupPosition = compositionLocalOf<PreferenceGroupPosition?> 
 private val PreferenceGroupLargeCorner = 28.dp
 private val PreferenceGroupSmallCorner = 6.dp
 private val PreferenceItemPressedCorner = 20.dp
-private val PreferenceGroupHorizontalPadding = 30.dp
+internal val PreferenceGroupHorizontalPadding = 30.dp
 private val PreferenceItemContentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
 private val PreferenceIconBadgeSize = 40.dp
 private const val PreferenceIconBadgeActiveRotation = 40f
@@ -1235,7 +1235,7 @@ fun CrossfadeSliderPreference(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = stringResource(R.string.audio_crossfade_dialog_title),
+                        text = stringResource(R.string.smart_mix_duration_title),
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
                         style = MaterialTheme.typography.headlineSmall,
@@ -1294,8 +1294,8 @@ fun CrossfadeSliderPreference(
 
     PreferenceEntry(
         modifier = modifier,
-        title = { Text(stringResource(R.string.audio_crossfade_title)) },
-        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+        title = { Text(stringResource(R.string.smart_mix_duration_title)) },
+        icon = { Icon(painterResource(R.drawable.timer), null) },
         content = {
             Spacer(Modifier.height(8.dp))
             PreferenceValueChip(

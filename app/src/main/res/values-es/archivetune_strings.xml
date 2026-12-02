@@ -155,9 +155,7 @@
     <string name="playlist_private_desc">No tienes acceso a esta lista de reproducción.</string>
     <string name="empty_playlist">Lista de reproducción vacía</string>
     <string name="empty_playlist_desc">Esta lista de reproducción no contiene canciones</string>
-    <string name="audio_crossfade_title">Fundido cruzado</string>
     <string name="audio_crossfade_description">Transición fluida entre canciones mediante efectos de desvanecimiento.</string>
-    <string name="audio_crossfade_dialog_title">Duración del fundido cruzado</string>
     <string name="remote_history">Remoto</string>
     <string name="show_tags_in_library_desc">Mostrar el filtro de etiquetas en la pestaña de la biblioteca</string>
     <string name="canvas_cache">Cache del Canvas</string>

@@ -185,9 +185,7 @@
     <string name="clear_canvas_cache_dialog">Вы уверены что хотите очистить все кешированные обложки?</string>
     <string name="playlist_private_title">Этот плейлист был приватным</string>
     <string name="playlist_private_desc">У вас нет доступа к этому плейлисту.</string>
-    <string name="audio_crossfade_title">Кроссфейд</string>
     <string name="audio_crossfade_description">Плавный переход между песнями за счет затухания и появления звука в конце каждого трека.</string>
-    <string name="audio_crossfade_dialog_title">Длительность кроссфейда</string>
     <string name="copy">Скопировать</string>
     <string name="backup_in_progress">Создаётся резервная копия</string>
     <string name="restore_in_progress">Восстановление с резервной копии</string>

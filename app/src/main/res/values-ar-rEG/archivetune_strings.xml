@@ -375,9 +375,7 @@
         <item quantity="one">ولا ثانية</item>
         <item quantity="other">ثانية واحدة</item>
     </plurals>
-    <string name="audio_crossfade_title">التداخل الصوتي (Crossfade)</string>
     <string name="audio_crossfade_description">تداخل الأغنية الجاية مع اختفاء الأغنية الحالية تدريجياً.</string>
-    <string name="audio_crossfade_dialog_title">مدة التداخل الصوتي</string>
     <string name="audio_crossfade_seconds">%1$s ثانية</string>
     <string name="crossfade_gapless_title">تخطي الألبومات بدون فواصل</string>
     <string name="crossfade_gapless_description">متعملش تداخل صوتي للأغاني المتتالية من نفس الألبوم.</string>

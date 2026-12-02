@@ -253,9 +253,7 @@
     <plurals name="seconds">
         <item quantity="other">%d초</item>
     </plurals>
-    <string name="audio_crossfade_title">크로스페이드</string>
     <string name="audio_crossfade_description">현재 곡이 서서히 페이드 아웃되는 동안 다음 곡을 겹쳐 재생합니다.</string>
-    <string name="audio_crossfade_dialog_title">크로스페이드 시간 지정</string>
     <string name="audio_crossfade_seconds">%1$s초</string>
     <string name="crossfade_gapless_title">연속 재생 앨범 크로스페이드 제외</string>
     <string name="crossfade_gapless_description">동일한 앨범에 있는 연속된 곡들은 크로스페이드 없이 매끄럽게 연결해 재생합니다.</string>

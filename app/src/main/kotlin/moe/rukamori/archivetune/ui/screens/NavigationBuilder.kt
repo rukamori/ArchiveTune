@@ -84,7 +84,9 @@ import moe.rukamori.archivetune.ui.screens.settings.MusicTogetherScreen
 import moe.rukamori.archivetune.ui.screens.settings.PalettePickerScreen
 import moe.rukamori.archivetune.ui.screens.settings.PlayerSettings
 import moe.rukamori.archivetune.ui.screens.settings.PrivacySettings
+import moe.rukamori.archivetune.ui.screens.settings.SMART_MIX_SETTINGS_ROUTE
 import moe.rukamori.archivetune.ui.screens.settings.SettingsScreen
+import moe.rukamori.archivetune.ui.screens.settings.SmartMixSettings
 import moe.rukamori.archivetune.ui.screens.settings.StorageSettings
 import moe.rukamori.archivetune.ui.screens.settings.ThemeCreatorScreen
 import moe.rukamori.archivetune.ui.screens.settings.UpdateScreen
@@ -457,6 +459,9 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/player") {
         PlayerSettings(navController)
+    }
+    composable(SMART_MIX_SETTINGS_ROUTE) {
+        SmartMixSettings(navController)
     }
     composable("settings/media_notification") {
         MediaNotificationSettings(navController)

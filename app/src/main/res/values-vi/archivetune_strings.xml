@@ -187,9 +187,7 @@
     <string name="clear_canvas_cache_dialog">Bạn có chắc muốn xóa tất cả bộ đệm canvas?</string>
     <string name="playlist_private_title">Danh sách phát này ở chế độ riêng tư</string>
     <string name="playlist_private_desc">Bạn không có quyền truy cập danh sách phát này.</string>
-    <string name="audio_crossfade_title">Chuyển tiếp mượt mà</string>
     <string name="audio_crossfade_description">Âm lượng của bài hát hiện tại sẽ giảm dần khi bài hát tiếp theo dần to lên.</string>
-    <string name="audio_crossfade_dialog_title">Thời lượng chuyển tiếp mượt mà</string>
     <string name="music_recognition_tap_to_listen">Chạm để nghe</string>
     <string name="music_recognition_listening">Đang nghe…</string>
     <string name="music_recognition_processing">Đang xử lý…</string>
