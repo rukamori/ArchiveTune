@@ -1183,4 +1183,8 @@
     <string name="tempo_pitch_increase_pitch">Increase pitch</string>
     <string name="tempo_pitch_mode_semitones">Semitones</string>
     <string name="tempo_pitch_mode_multiplier">Multiplier</string>
+    <string name="system_dynamic_theme">Material You theme</string>
+    <string name="system_dynamic_theme_desc">Match app colors to your wallpaper</string>
+    <string name="album_art_dynamic_theme">Colors from artwork</string>
+    <string name="album_art_dynamic_theme_desc">Override app colors using the currently playing song\'s artwork</string>
 </resources>
