@@ -55,6 +55,7 @@ import moe.rukamori.archivetune.constants.ExternalDownloaderEnabledKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderPackageKey
 import moe.rukamori.archivetune.constants.ListItemHeight
 import moe.rukamori.archivetune.constants.SpeedDialSongIdsKey
+import moe.rukamori.archivetune.downloads.MusicStorageExporter
 import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.models.MediaMetadata
@@ -425,6 +426,22 @@ fun YouTubeSongMenu(
                         ExoDownloadService::class.java,
                         song.id,
                         false,
+                    )
+                },
+            )
+            action(
+                title = stringResource(R.string.save_to_music_folder),
+                supporting = stringResource(R.string.save_to_music_folder_desc),
+                icon = R.drawable.snippet_folder,
+                onClick = {
+                    onDismiss()
+                    MusicStorageExporter.enqueue(
+                        context = context,
+                        songId = song.id,
+                        title = song.title,
+                        artist = song.artists.joinToString { it.name },
+                        album = song.album?.name,
+                        thumbnailUrl = song.thumbnail,
                     )
                 },
             )

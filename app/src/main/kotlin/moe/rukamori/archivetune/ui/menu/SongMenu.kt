@@ -72,6 +72,7 @@ import moe.rukamori.archivetune.db.entities.ArtistEntity
 import moe.rukamori.archivetune.db.entities.Event
 import moe.rukamori.archivetune.db.entities.PlaylistSong
 import moe.rukamori.archivetune.db.entities.Song
+import moe.rukamori.archivetune.downloads.MusicStorageExporter
 import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.models.toMediaMetadata
@@ -561,6 +562,22 @@ fun SongMenu(
                             ExoDownloadService::class.java,
                             song.id,
                             false,
+                        )
+                    },
+                )
+                action(
+                    title = stringResource(R.string.save_to_music_folder),
+                    supporting = stringResource(R.string.save_to_music_folder_desc),
+                    icon = R.drawable.snippet_folder,
+                    onClick = {
+                        onDismiss()
+                        MusicStorageExporter.enqueue(
+                            context = context,
+                            songId = song.id,
+                            title = song.song.title,
+                            artist = song.artists.joinToString { it.name },
+                            album = song.album?.title ?: song.song.albumName,
+                            thumbnailUrl = song.thumbnailUrl,
                         )
                     },
                 )

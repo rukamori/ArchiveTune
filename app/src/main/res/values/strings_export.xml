@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_to_music_folder">Save to Music folder</string>
+    <string name="save_to_music_folder_desc">Export as M4A to Music/ArchiveTune</string>
+    <string name="saving_to_music_folder">Saving to Music/ArchiveTune…</string>
+    <string name="export_notification_channel_name">Music exports</string>
+    <string name="export_notification_channel_desc">Progress notifications when saving songs to the Music folder</string>
+    <string name="export_notification_downloading">Saving to Music folder…</string>
+    <string name="export_notification_tagging">Writing metadata and cover art…</string>
+    <string name="export_notification_saving">Copying to Music/ArchiveTune…</string>
+    <string name="export_notification_complete">Saved to Music/ArchiveTune</string>
+    <string name="export_notification_failed">Failed to save to Music folder</string>
+</resources>
