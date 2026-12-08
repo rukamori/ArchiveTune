@@ -48,6 +48,7 @@ quickjsKt = "1.0.18"
 protobuf = "4.36.2"
 webkit = "1.18.0"
 haze = "2.1.0"
+jaudiotagger = "3.0.1"
 
 
 [libraries]
@@ -159,6 +160,7 @@ quickjs-kt = { module = "io.github.dokar3:quickjs-kt", version.ref = "quickjsKt"
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
+jaudiotagger = { module = "net.jthink:jaudiotagger", version.ref = "jaudiotagger" }
 
 
 
