@@ -405,17 +405,7 @@
     <string name="clear_song_cache">Busak cache lagu</string>
     <string name="clear_lyrics_cache">Busak cache lirik</string>
     <string name="clear_lyrics_cache_confirm">Apakah Kowe yakin ingin menghapus semua cache lirik?</string>
-    <string name="paxsenix_stats">Statistik API Paxsenix</string>
-    <string name="uptime">Waktu aktif</string>
-    <string name="total_requests">Jumlah Permintaan</string>
-    <string name="success_rate">Tingkat Keberhasilan</string>
     <string name="providers">Penyedia</string>
-    <string name="paxsenix_status_operational">Operasional</string>
-    <string name="paxsenix_status_degraded">Terdegradasi</string>
-    <string name="paxsenix_status_down">Turun</string>
-    <string name="paxsenix_stats_failed">Gagal memuat statistik API</string>
-    <string name="visit_website">Kunjungi Situs Web</string>
-    <string name="recent_requests">Permintaan Terbaru</string>
     <string name="size_used">%s digunakan</string>
     <string name="privacy">Privasi</string>
     <string name="listen_history">Riwayat mendengarkan</string>

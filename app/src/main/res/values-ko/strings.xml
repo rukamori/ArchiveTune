@@ -400,17 +400,7 @@
     <string name="clear_song_cache">스트리밍 음원 캐시 일괄 삭제</string>
     <string name="clear_lyrics_cache">가사 캐시 일괄 비우기</string>
     <string name="clear_lyrics_cache_confirm">서버에서 다운받아 보관 중인 실시간 가사 데이터들을 모두 강제 일괄 청소할까요?</string>
-    <string name="paxsenix_stats">Paxsenix API 게이트웨이 서비스 제원</string>
-    <string name="uptime">서버 무중단 작동 시간 (Uptime)</string>
-    <string name="total_requests">총 누적 데이터 요청 수</string>
-    <string name="success_rate">성공률</string>
     <string name="providers">외부 공급자 목록</string>
-    <string name="paxsenix_status_operational">서버 작동 중 (정상)</string>
-    <string name="paxsenix_status_degraded">서버 데이터 수신 지연 중 (주의)</string>
-    <string name="paxsenix_status_down">서버 무응답 다운 상태 (장애)</string>
-    <string name="paxsenix_stats_failed">API 서버 제원 상태를 로딩하지 못했습니다.</string>
-    <string name="visit_website">공식 서버 사이트 방문</string>
-    <string name="recent_requests">최근 요청</string>
     <string name="size_used">%s 공간 사용 중</string>
     <string name="privacy">개인정보 보호 설정</string>
     <string name="listen_history">음악 시청 기록</string>

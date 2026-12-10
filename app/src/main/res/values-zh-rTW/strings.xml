@@ -524,17 +524,7 @@
     <string name="clear_song_cache">清除歌曲快取</string>
     <string name="clear_lyrics_cache">清除歌詞快取</string>
     <string name="clear_lyrics_cache_confirm">您確定要清除所有歌詞快取嗎？</string>
-    <string name="paxsenix_stats">Paxsenix API 統計數據</string>
-    <string name="uptime">正常運作時間</string>
-    <string name="total_requests">請求總數</string>
-    <string name="success_rate">成功率</string>
     <string name="providers">提供者</string>
-    <string name="paxsenix_status_operational">操作</string>
-    <string name="paxsenix_status_degraded">不穩定</string>
-    <string name="paxsenix_status_down">下</string>
-    <string name="paxsenix_stats_failed">無法載入 API 統計數據</string>
-    <string name="visit_website">查看網站</string>
-    <string name="recent_requests">近期請求</string>
     <string name="size_used">%s已使用</string>
     <string name="privacy">隱私</string>
     <string name="listen_history">聆聽歷史</string>

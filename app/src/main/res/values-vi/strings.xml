@@ -396,10 +396,6 @@
     <string name="clear_song_cache">Xóa cache bài hát</string>
     <string name="clear_lyrics_cache">Xóa bộ nhớ đệm lời bài hát</string>
     <string name="clear_lyrics_cache_confirm">Bạn có chắc chắn muốn xóa tất cả bộ nhớ đệm lời bài hát không?</string>
-    <string name="paxsenix_stats">Thống kê API Paxsenix</string>
-    <string name="uptime">Thời gian hoạt động</string>
-    <string name="total_requests">Tổng số yêu cầu</string>
-    <string name="success_rate">Tỷ lệ thành công</string>
     <string name="providers">Nhà cung cấp</string>
     <string name="size_used">Đã sử dụng %s</string>
     <string name="privacy">Quyền riêng tư</string>
@@ -706,12 +702,7 @@
     <string name="lyrics_mode_v2">V2 kế thừa</string>
     <string name="lyrics_word_sync">Đồng bộ từ</string>
     <string name="no_saved_accounts">Chưa có tài khoản nào được lưu</string>
-    <string name="paxsenix_stats_failed">Không thể tải thống kê API</string>
-    <string name="paxsenix_status_degraded">Suy giảm</string>
-    <string name="paxsenix_status_down">Ngừng hoạt động</string>
-    <string name="paxsenix_status_operational">Đang hoạt động</string>
     <string name="player_background_style_v8_v9_desc">Không khả dụng với kiểu trình phát V8 và V9</string>
-    <string name="recent_requests">Yêu cầu gần đây</string>
     <string name="remove_account">Xóa tài khoản</string>
     <string name="add_another_account">Thêm tài khoản khác</string>
     <string name="unsaved_account_dialog_title">Tài khoản chưa được lưu</string>
@@ -722,7 +713,6 @@
     <string name="romanization">Latinh hóa</string>
     <string name="save_current_account">Lưu tài khoản hiện tại</string>
     <string name="saved_accounts">Tài khoản đã lưu</string>
-    <string name="visit_website">Truy cập trang web</string>
     <string name="widget_pause">Tạm dừng</string>
     <string name="widget_previous">Bài trước</string>
     <string name="widget_tap_to_open">Nhấn để mở ArchiveTune</string>
