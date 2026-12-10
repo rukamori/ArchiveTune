@@ -807,17 +807,7 @@
     <string name="eq_frequency_kilohertz">%1$.1f kHz</string>
     <string name="clear_lyrics_cache">清除歌词缓存</string>
     <string name="clear_lyrics_cache_confirm">确定要清除所有歌词缓存吗？</string>
-    <string name="paxsenix_stats">Paxsenix API 状态</string>
-    <string name="uptime">运行时间</string>
-    <string name="total_requests">总请求数</string>
-    <string name="success_rate">成功率</string>
     <string name="providers">来源</string>
-    <string name="paxsenix_status_operational">运行正常</string>
-    <string name="paxsenix_status_degraded">部分受阻</string>
-    <string name="paxsenix_status_down">服务中断</string>
-    <string name="paxsenix_stats_failed">无法加载 API 统计数据</string>
-    <string name="visit_website">访问网站</string>
-    <string name="recent_requests">近期请求</string>
     <string name="display">显示</string>
     <string name="romanization">罗马字转写</string>
     <string name="ai_content_filter">AI 内容过滤</string>

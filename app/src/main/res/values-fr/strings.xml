@@ -625,10 +625,6 @@
     <string name="proxy_connection_failed">Échec de la connexion au serveur proxy : %s</string>
     <string name="clear_lyrics_cache">Vider le cache des paroles</string>
     <string name="clear_lyrics_cache_confirm">Êtes-vous sûr de vouloir vider tout le cache des paroles ?</string>
-    <string name="paxsenix_stats">Statistiques de l\'API Paxsenix</string>
-    <string name="uptime">Temps de fonctionnement</string>
-    <string name="total_requests">Nombre total de demandes</string>
-    <string name="success_rate">Taux de réussite</string>
     <string name="providers">Fournisseurs</string>
     <string name="support_development_title">Soutenir le développement</string>
     <string name="support_development_message">Salut ! Je m\'appelle rukamori, je suis le développeur d\'ArchiveTune. Si ArchiveTune fait désormais partie de vos habitudes d\'écoute quotidiennes, vous pouvez contribuer à son développement en faisant un don ou en ajoutant le projet à vos favoris sur GitHub. Merci de soutenir le travail qui se cache derrière cette application.</string>
@@ -658,8 +654,6 @@
     <string name="discord_url_source_album">URL de l\'album</string>
     <string name="more_label">Plus</string>
     <string name="all_songs">Tous les Titres</string>
-    <string name="paxsenix_status_down">Indisponible</string>
-    <string name="visit_website">Visitez le site web</string>
     <string name="discord_activity_content">Contenu de l\'activité</string>
     <string name="save_current_account">Enregistrer le compte courant</string>
     <string name="check_for_update">Rechercher les mises à jour</string>
@@ -671,7 +665,6 @@
     <string name="discord_account_ready">ArchiveTune est prêt à publier Rich Presence pour votre séance d\'écoute.</string>
     <string name="discord_connection_settings">Connexion</string>
     <string name="no_saved_accounts">Aucun compte enregistré pour l\'instant</string>
-    <string name="recent_requests">Demandes récentes</string>
     <string name="discord_image_artist_artwork">Photo d\'artiste</string>
     <string name="sort_z_to_a">Z → A</string>
     <string name="album_name">Nom de l\'album</string>
@@ -714,7 +707,6 @@
     <string name="discord_authorization_failed">Échec de l\'autorisation Discord</string>
     <string name="most_tracks">La plupart des titres</string>
     <string name="remove_account">Supprimer le compte</string>
-    <string name="paxsenix_status_degraded">Dégradé</string>
     <string name="discord_authorization_success">Compte Discord connecté</string>
     <string name="tracks_label">titres</string>
     <string name="newest_year">Année en cours</string>
@@ -745,14 +737,12 @@
     <string name="discord_url_source_artist">URL de l\'artiste</string>
     <string name="font_preference">Police</string>
     <string name="least_tracks">Le moins de titres</string>
-    <string name="paxsenix_status_operational">Opérationnel</string>
     <string name="discord_presence_online">En ligne</string>
     <string name="longest_duration">Durée la plus longue</string>
     <string name="sort_descending">Trier par ordre décroissant</string>
     <string name="device_mute_recovery_volume_disabled">Désactivé</string>
     <string name="your_artists">Vos Artistes</string>
     <string name="custom_font_desc">Choisissez une police au format .ttf</string>
-    <string name="paxsenix_stats_failed">Échec du chargement des statistiques de l\'API</string>
     <string name="font_preference_system">Système</string>
     <string name="lyrics_word_sync">Synchronisation des mots</string>
     <string name="duration_sort">Durée</string>

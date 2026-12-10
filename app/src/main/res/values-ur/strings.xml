@@ -557,17 +557,7 @@
     <string name="clear_song_cache">گیت کے کیش کو صاف کریں</string>
     <string name="clear_lyrics_cache">بول کے کیش کو صاف کریں</string>
     <string name="clear_lyrics_cache_confirm">کیا آپ سچ میں سارے بول کے کیش کو صاف کرنا چاہتے ہیں؟</string>
-    <string name="paxsenix_stats">Parsenix API کے اعداد و شمار</string>
-    <string name="uptime">جاگتے ہوئے کا وقت</string>
-    <string name="total_requests">کل درخواستیں</string>
-    <string name="success_rate">کامیابی کا ریٹ</string>
     <string name="providers">مہیا کار</string>
-    <string name="paxsenix_status_operational">عملی</string>
-    <string name="paxsenix_status_degraded">گھٹ گیا</string>
-    <string name="paxsenix_status_down">بند</string>
-    <string name="paxsenix_stats_failed">API کے اعداد و شمار نکالنے میں ناکام</string>
-    <string name="visit_website">ویبسائٹ پر جاٰئیں</string>
-    <string name="recent_requests">حالیہ درخواستیں</string>
     <string name="size_used">%s استعمال شدہ</string>
     <string name="privacy">اخفا</string>
     <string name="listen_history">سننے کی سرگزشت</string>

@@ -571,17 +571,7 @@
     <string name="clear_song_cache">مسح الملفات المؤقتة للأغاني</string>
     <string name="clear_lyrics_cache">مسح التخزين المؤقت للكلمات</string>
     <string name="clear_lyrics_cache_confirm">متأكد إنك عايز تمسح الملفات المؤقتة للكلمات؟</string>
-    <string name="paxsenix_stats">إحصائيات واجهة Paxsenix</string>
-    <string name="uptime">مدة التشغيل</string>
-    <string name="total_requests">إجمالي الطلبات</string>
-    <string name="success_rate">نسبة النجاح</string>
     <string name="providers">موفري الخدمة</string>
-    <string name="paxsenix_status_operational">يعمل بشكل طبيعي</string>
-    <string name="paxsenix_status_degraded">أداء منخفض</string>
-    <string name="paxsenix_status_down">متوقف</string>
-    <string name="paxsenix_stats_failed">معرفناش نحمل إحصائيات واجهة البرمجة</string>
-    <string name="visit_website">زيارة الموقع</string>
-    <string name="recent_requests">الطلبات الأخيرة</string>
     <string name="size_used">%s مستخدمة</string>
     <string name="privacy">الخصوصية</string>
     <string name="listen_history">سجل الاستماع</string>

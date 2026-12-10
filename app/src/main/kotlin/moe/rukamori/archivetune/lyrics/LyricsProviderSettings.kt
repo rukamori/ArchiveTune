@@ -24,10 +24,6 @@ import moe.rukamori.archivetune.constants.EnableKugouKey
 import moe.rukamori.archivetune.constants.EnableLrcLibKey
 import moe.rukamori.archivetune.constants.EnableLrcRedLyricsKey
 import moe.rukamori.archivetune.constants.EnableMegalobizLyricsKey
-import moe.rukamori.archivetune.constants.EnablePaxsenixAppleMusicLyricsKey
-import moe.rukamori.archivetune.constants.EnablePaxsenixLyricsKey
-import moe.rukamori.archivetune.constants.EnablePaxsenixMusixmatchLyricsKey
-import moe.rukamori.archivetune.constants.EnablePaxsenixSpotifyLyricsKey
 import moe.rukamori.archivetune.constants.EnableSimpMusicLyricsKey
 import moe.rukamori.archivetune.constants.EnableUnisonLyricsKey
 import moe.rukamori.archivetune.constants.EnableYouLyPlusLyricsKey
@@ -41,7 +37,6 @@ import javax.inject.Singleton
 data class LyricsProviderPreferences(
     val order: ImmutableList<PreferredLyricsProvider>,
     val enabledProviders: ImmutableSet<PreferredLyricsProvider>,
-    val paxsenixEnabled: Boolean,
 )
 
 data class LyricsProviderSelection(
@@ -65,29 +60,23 @@ class LyricsProviderSettingsRepository @Inject constructor(
         PreferredLyricsProvider.MEGALOBIZ to EnableMegalobizLyricsKey,
         PreferredLyricsProvider.SIMPMUSIC to EnableSimpMusicLyricsKey,
         PreferredLyricsProvider.UNISON to EnableUnisonLyricsKey,
-        PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC to EnablePaxsenixAppleMusicLyricsKey,
-        PreferredLyricsProvider.PAXSENIX_SPOTIFY to EnablePaxsenixSpotifyLyricsKey,
-        PreferredLyricsProvider.PAXSENIX_MUSIXMATCH to EnablePaxsenixMusixmatchLyricsKey,
     )
 
     fun observe(): Flow<LyricsProviderPreferences> = dataStore.data.map { preferences ->
         LyricsProviderPreferences(
             order = ImmutableList.copyOf(deserializeLyricsProviderOrder(preferences[LyricsProviderOrderKey])),
             enabledProviders = ImmutableSet.copyOf(providerKeys.keys.filter { preferences[providerKeys.getValue(it)] ?: true }),
-            paxsenixEnabled = preferences[EnablePaxsenixLyricsKey] ?: true,
         )
     }.distinctUntilChanged()
 
     suspend fun setEnabledProviders(
         providers: Set<PreferredLyricsProvider>,
-        paxsenixEnabled: Boolean,
     ) {
         withContext(Dispatchers.IO) {
             dataStore.edit { preferences ->
                 providerKeys.forEach { (provider, key) ->
                     preferences[key] = provider in providers
                 }
-                preferences[EnablePaxsenixLyricsKey] = paxsenixEnabled
             }
         }
     }
@@ -96,28 +85,16 @@ class LyricsProviderSettingsRepository @Inject constructor(
 class LyricsProviderSettingsUseCase @Inject constructor(
     private val repository: LyricsProviderSettingsRepository,
 ) {
-    private val paxsenixProviders = setOf(
-        PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC,
-        PreferredLyricsProvider.PAXSENIX_SPOTIFY,
-        PreferredLyricsProvider.PAXSENIX_MUSIXMATCH,
-    )
-
     fun observe(): Flow<LyricsProviderSelection> = repository.observe().map { preferences ->
         LyricsProviderSelection(
             providers = preferences.order,
             selectedProviders = ImmutableList.copyOf(
-                preferences.order.filter { provider ->
-                    provider in preferences.enabledProviders &&
-                        (provider !in paxsenixProviders || preferences.paxsenixEnabled)
-                },
+                preferences.order.filter { provider -> provider in preferences.enabledProviders },
             ),
         )
     }.distinctUntilChanged()
 
     suspend fun setEnabledProviders(providers: ImmutableList<PreferredLyricsProvider>) {
-        repository.setEnabledProviders(
-            providers = providers.toSet(),
-            paxsenixEnabled = providers.any { it in paxsenixProviders },
-        )
+        repository.setEnabledProviders(providers.toSet())
     }
 }

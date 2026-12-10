@@ -627,10 +627,6 @@
     <string name="proxy_connection_failed">Помилка підключення через проксі-сервер: %s</string>
     <string name="clear_lyrics_cache">Очистити кеш текстів пісень</string>
     <string name="clear_lyrics_cache_confirm">Ви впевнені, що хочете очистити весь кеш текстів пісень?</string>
-    <string name="paxsenix_stats">Статистика API Paxsenix</string>
-    <string name="uptime">Час безвідмовної роботи</string>
-    <string name="total_requests">Загальна кількість запитів</string>
-    <string name="success_rate">Відсоток успішності</string>
     <string name="providers">Провайдери</string>
     <string name="updates_status_current">Ви використовуєте останню доступну версію</string>
     <string name="updates_loading_commits">Завантаження останніх комітів</string>

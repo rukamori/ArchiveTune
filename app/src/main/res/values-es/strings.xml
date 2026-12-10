@@ -84,7 +84,7 @@
     <string name="together_ban">Bloquear</string>
     <string name="together_kick_confirm">¿Expulsar a %1$s?</string>
     <string name="together_ban_confirm">¿Bloquear a %1$s?</string>
-    <string name="together_requesting_song_change">Solicitando al anfitrión que cambie la canción 1�7</string>
+    <string name="together_requesting_song_change">Solicitando al anfitrión que cambie la canción 1�7</string>
     <string name="together_song_change_failed">El cambio de canción no se ha aplicado. Inténtalo de nuevo.</string>
     <string name="remove_from_history">Quitar del historial</string>
     <string name="remove_from_playlist">Quitar de la lista de reproducción</string>
@@ -592,7 +592,7 @@
     <string name="external_downloader_package_desc">Nombre del paquete de la aplicación de descarga externa (por ejemplo, com.deniscerri.ytdl)</string>
     <string name="open_with_downloader">Abrir con Downloader</string>
     <string name="external_downloader_not_installed">No hay ninguna aplicación de descarga externa instalada</string>
-    <string name="external_downloader_not_configured">No hay ningún programa de descarga externo configurado. Configura uno en Ajustes ↄ1�7 Reproductor.</string>
+    <string name="external_downloader_not_configured">No hay ningún programa de descarga externo configurado. Configura uno en Ajustes ↄ1�7 Reproductor.</string>
     <string name="sort_order_ascending">Ascendente</string>
     <string name="sort_order_descending">Descendente</string>
     <string name="disable_animations">Desactivar animaciones</string>
@@ -626,10 +626,6 @@
     <string name="proxy_connection_failed">Error en la conexión al servidor proxy: %s</string>
     <string name="clear_lyrics_cache">Borrar la caché de las letras</string>
     <string name="clear_lyrics_cache_confirm">¿Estás seguro de que quieres borrar la caché de todas las letras de las canciones?</string>
-    <string name="paxsenix_stats">Monitoreo y estadísticas de Paxsenix</string>
-    <string name="uptime">Tiempo de actividad</string>
-    <string name="total_requests">Solicitudes totales</string>
-    <string name="success_rate">Tasa de éxito</string>
     <string name="providers">Proveedores</string>
     <string name="support_development_title">Apoyar el desarrollo</string>
     <string name="support_development_message">¡Hola! Soy rukamori, el desarrollador de ArchiveTune. Si ArchiveTune se ha ganado un hueco en tu rutina diaria de música, puedes ayudar a que siga adelante haciendo una donación o marcando el proyecto como favorito en GitHub. Gracias por apoyar el trabajo que hay detrás de la aplicación.</string>
@@ -659,8 +655,8 @@
     <string name="all_songs">Todas las canciones</string>
     <string name="newest_first">Más recientes primero</string>
     <string name="oldest_first">Por orden de antigüedad</string>
-    <string name="sort_a_to_z">A ↄ1�7 Z</string>
-    <string name="sort_z_to_a">Z ↄ1�7 A</string>
+    <string name="sort_a_to_z">A ↄ1�7 Z</string>
+    <string name="sort_z_to_a">Z ↄ1�7 A</string>
     <string name="sort_artist">Artista</string>
     <string name="most_played_sort">Los más escuchados</string>
     <string name="recently_added">Añadido recientemente</string>
@@ -714,12 +710,6 @@
     <string name="device_mute_recovery_volume">Subir el volumen desde 0</string>
     <string name="device_mute_recovery_volume_disabled">Desactivado</string>
     <string name="device_volume_zero_playback_paused">La reproducción se ha detenido porque el volumen del dispositivo está en 0. Sube el volumen para reanudarla.</string>
-    <string name="paxsenix_status_operational">En funcionamiento</string>
-    <string name="paxsenix_status_degraded">Deteriorado</string>
-    <string name="paxsenix_status_down">Abajo</string>
-    <string name="paxsenix_stats_failed">Error al cargar las estadísticas de la API</string>
-    <string name="visit_website">Visita la página web</string>
-    <string name="recent_requests">Peticiones recientes</string>
     <string name="display">Pantalla</string>
     <string name="romanization">Alfabeto latino</string>
     <string name="account_integrations_summary">Discord, Last.fm, Libre.fm, ListenBrainz</string>
@@ -767,7 +757,7 @@
     <string name="widget_no_recent_songs">Aún no hay canciones recientes</string>
     <string name="widget_no_genres">Aún no hay géneros</string>
     <string name="widget_no_recommendations">Sin recomendaciones</string>
-    <string name="library_top_mixes_loading">Preparando tus mezclas de IA 1�7</string>
+    <string name="library_top_mixes_loading">Preparando tus mezclas de IA 1�7</string>
     <string name="library_top_mixes_refresh">Actualizar las mezclas</string>
     <string name="library_top_mixes_configure_ai">Configurar la IA</string>
     <string name="app_icon_change_failed">No he podido cambiar el icono de la aplicación</string>

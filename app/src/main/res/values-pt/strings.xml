@@ -625,17 +625,7 @@
     <string name="clear_song_cache">Limpar cache de músicas</string>
     <string name="clear_lyrics_cache">Limpar cache de letras</string>
     <string name="clear_lyrics_cache_confirm">Tens a certeza de que desejas limpar toda a cache de letras?</string>
-    <string name="paxsenix_stats">Estatísticas da API Paxsenix</string>
-    <string name="uptime">Tempo ativo</string>
-    <string name="total_requests">Total de solicitações</string>
-    <string name="success_rate">Taxa de sucesso</string>
     <string name="providers">Provedores</string>
-    <string name="paxsenix_status_operational">Operacional</string>
-    <string name="paxsenix_status_degraded">Degradado</string>
-    <string name="paxsenix_status_down">Inativo</string>
-    <string name="paxsenix_stats_failed">Falha ao carregar estatísticas da API</string>
-    <string name="visit_website">Visitar site</string>
-    <string name="recent_requests">Solicitações recentes</string>
     <string name="size_used">%s usado</string>
     <string name="privacy">Privacidade</string>
     <string name="listen_history">Histórico de músicas ouvidas</string>
