@@ -123,17 +123,36 @@ private fun extractPageObject(source: String, offset: Int): String {
 }
 
 /**
+ * Largest decoded integrity-token size, in bytes, that YouTube issues to a BotGuard answer it trusts.
+ *
+ * YouTube grades every BotGuard answer when it issues the integrity token and the verdict is fixed for
+ * the minter created from it: 64 and 65 byte tokens belong to trusted answers, 66 and 68 byte tokens to
+ * answers whose playback tokens googlevideo first keeps pending and then rejects with HTTP 403.
+ */
+internal const val TRUSTED_INTEGRITY_TOKEN_MAX_BYTES = 65
+
+internal data class IntegrityToken(
+    val bytesLiteral: String,
+    val lifetimeSeconds: Long,
+    val sizeBytes: Int,
+)
+
+/**
  * Parses the raw response from YouTube's `api/jnn/v1/GenerateIT` endpoint.
  *
- * Returns a pair of:
- * - A JavaScript `Uint8Array(...)` string representation of the integrity token
+ * The result carries:
+ * - A JavaScript `Uint8Array(...)` literal of the integrity token
  * - The token's lifetime in seconds
+ * - The decoded token size in bytes, see [TRUSTED_INTEGRITY_TOKEN_MAX_BYTES]
  */
-fun parseIntegrityToken(rawResponse: String): Pair<String, Long> {
+internal fun parseIntegrityToken(rawResponse: String): IntegrityToken {
     val arr = json.parseToJsonElement(rawResponse).jsonArray
-    val tokenU8 = base64ToJsUint8Array(arr[0].jsonPrimitive.content)
-    val lifetimeSeconds = arr[1].jsonPrimitive.long
-    return tokenU8 to lifetimeSeconds
+    val bytes = base64ToByteArray(arr[0].jsonPrimitive.content)
+    return IntegrityToken(
+        bytesLiteral = bytesToJsUint8Array(bytes),
+        lifetimeSeconds = arr[1].jsonPrimitive.long,
+        sizeBytes = bytes.size,
+    )
 }
 
 /**
@@ -160,10 +179,8 @@ fun commaSeparatedBytesToBase64(commaBytes: String): String =
 
 // --- internal helpers ---
 
-private fun base64ToJsUint8Array(base64: String): String {
-    val bytes = base64ToByteArray(base64)
-    return "new Uint8Array([${bytes.joinToString(",") { (it.toInt() and 0xFF).toString() }}])"
-}
+private fun bytesToJsUint8Array(bytes: ByteArray): String =
+    "new Uint8Array([${bytes.joinToString(",") { (it.toInt() and 0xFF).toString() }}])"
 
 private fun base64ToByteArray(base64: String): ByteArray {
     val normalised =
