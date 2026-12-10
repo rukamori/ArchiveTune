@@ -8,14 +8,20 @@
 package moe.rukamori.archivetune.utils.potoken
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -71,6 +77,10 @@ import kotlin.coroutines.resumeWithException
  *   redundant mints when the same video is played multiple times.
  * - **Session token reuse** — The session token is minted once per engine and
  *   reused for all videos until the engine expires or the session changes.
+ * - **Trusted engine selection** — YouTube grades every BotGuard answer when it issues the
+ *   integrity token and that verdict never changes for the engine. New engines are therefore
+ *   created until one is graded trusted (see [TRUSTED_INTEGRITY_TOKEN_MAX_BYTES]) instead of
+ *   discovering a rejected engine through googlevideo 403 responses.
  * - **Background cleanup** — [onAppBackgrounded] releases the WebView to free memory.
  *   The engine is recreated on the next [mintToken] call.
  */
@@ -79,8 +89,7 @@ object BotGuardTokenGenerator {
     private const val CHALLENGE_PAGE_URL = "https://www.youtube.com/?hl=en"
     private const val GENERATE_IT_URL = "https://www.youtube.com/api/jnn/v1/GenerateIT"
     private const val REQUEST_KEY = "O43z0dpjhgX20SCx4KAo"
-    private const val WV_USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
+    private const val FALLBACK_CHROME_MAJOR_VERSION = 131
     private const val JS_BRIDGE = "BotGuardBridge"
 
     /** Timeout for first call (cold start: WebView boot + BotGuard bootstrap). */
@@ -89,8 +98,24 @@ object BotGuardTokenGenerator {
     /** Timeout for subsequent calls (warm: just mint a token). */
     private const val WARM_TIMEOUT_MS = 5_000L
 
+    private const val MAX_TRUSTED_ENGINE_ATTEMPTS = 6
+    private const val TRUSTED_ENGINE_SEARCH_BUDGET_MS = 30_000L
+    private const val UNTRUSTED_SEARCH_COOLDOWN_MS = 120_000L
+
     /** Maximum number of cached player tokens. */
     private const val PLAYER_TOKEN_CACHE_SIZE = 200
+
+    private val clientUserAgent: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val chromeMajorVersion =
+            WebView
+                .getCurrentWebViewPackage()
+                ?.versionName
+                ?.substringBefore('.')
+                ?.toIntOrNull()
+                ?: FALLBACK_CHROME_MAJOR_VERSION
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/${chromeMajorVersion}.0.0.0 Safari/537.36"
+    }
 
     private lateinit var botGuardHttp: BotGuardHttp
 
@@ -107,6 +132,7 @@ object BotGuardTokenGenerator {
     private var cachedSessionToken: String? = null
     private var engineReady = false
     private var engineGeneration = 0L
+    private var untrustedSearchFailedAt: Long? = null
 
     /**
      * LRU cache for per-video player tokens.
@@ -133,7 +159,7 @@ object BotGuardTokenGenerator {
                     .followSslRedirects(false)
                     .build(),
             ),
-            WV_USER_AGENT,
+            { clientUserAgent },
         )
         Timber.tag(TAG).d("Initialized")
     }
@@ -418,7 +444,7 @@ object BotGuardTokenGenerator {
 
             val network = playbackNetworkConfiguration(ctx)
             val cookie = YouTube.currentPlaybackAuthState().cookie
-            val newEngine = BotGuardEngine.create(ctx)
+            val newEngine = createTrustedEngine(ctx)
             val newSessionToken =
                 try {
                     newEngine.mint(sessionId)
@@ -441,6 +467,86 @@ object BotGuardTokenGenerator {
             requireNotNull(engine),
             requireNotNull(cachedSessionToken),
         )
+    }
+
+    private suspend fun createTrustedEngine(ctx: Context): BotGuardEngine {
+        val searchStartedAt = SystemClock.elapsedRealtime()
+        val maxAttempts = if (isUntrustedSearchCoolingDown(searchStartedAt)) 1 else MAX_TRUSTED_ENGINE_ATTEMPTS
+        val held = ArrayList<BotGuardEngine>(2)
+        var handedOver = false
+        try {
+            var trusted: BotGuardEngine? = null
+            var created = 0
+            for (attempt in 1..maxAttempts) {
+                val candidate = createSearchCandidate(ctx, attempt, searchStartedAt) ?: break
+                created = attempt
+                held += candidate
+                Timber.tag(TAG).d(
+                    "Token generator candidate %d/%d has a %d byte integrity token (trusted=%s)",
+                    attempt,
+                    maxAttempts,
+                    candidate.integritySizeBytes,
+                    candidate.isTrusted,
+                )
+                if (candidate.isTrusted) {
+                    trusted = candidate
+                    break
+                }
+                retainSmallestIntegrityToken(held)
+            }
+            val chosen = trusted ?: held.first()
+            if (trusted != null) {
+                untrustedSearchFailedAt = null
+            } else {
+                if (maxAttempts > 1) untrustedSearchFailedAt = SystemClock.elapsedRealtime()
+                Timber.tag(TAG).w(
+                    "No trusted token generator among %d candidates; using the smallest integrity token (%d bytes)",
+                    created,
+                    chosen.integritySizeBytes,
+                )
+            }
+            closeEngines(held.filter { it !== chosen })
+            handedOver = true
+            return chosen
+        } finally {
+            if (!handedOver) closeEngines(held)
+        }
+    }
+
+    private suspend fun createSearchCandidate(
+        ctx: Context,
+        attempt: Int,
+        searchStartedAt: Long,
+    ): BotGuardEngine? {
+        if (attempt == 1) return BotGuardEngine.create(ctx)
+        val remainingMillis = TRUSTED_ENGINE_SEARCH_BUDGET_MS - (SystemClock.elapsedRealtime() - searchStartedAt)
+        if (remainingMillis <= 0L) return null
+        return try {
+            withTimeoutOrNull(remainingMillis) { BotGuardEngine.create(ctx) }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            Timber.tag(TAG).w(failure, "Token generator candidate %d failed", attempt)
+            null
+        }
+    }
+
+    private suspend fun retainSmallestIntegrityToken(held: MutableList<BotGuardEngine>) {
+        val smallest = held.minByOrNull(BotGuardEngine::integritySizeBytes) ?: return
+        closeEngines(held.filter { it !== smallest })
+        held.retainAll { it === smallest }
+    }
+
+    private suspend fun closeEngines(engines: List<BotGuardEngine>) {
+        if (engines.isEmpty()) return
+        withContext(NonCancellable + Dispatchers.Main) {
+            engines.forEach(BotGuardEngine::close)
+        }
+    }
+
+    private fun isUntrustedSearchCoolingDown(now: Long): Boolean {
+        val failedAt = untrustedSearchFailedAt ?: return false
+        return now - failedAt < UNTRUSTED_SEARCH_COOLDOWN_MS
     }
 
     private fun isEngineReadyForSession(sessionId: String): Boolean =
@@ -478,6 +584,12 @@ object BotGuardTokenGenerator {
                 ArrayMap<String, CancellableContinuation<String>>(),
             )
         private lateinit var expiry: Instant
+
+        @Volatile
+        var integritySizeBytes: Int = Int.MAX_VALUE
+            private set
+
+        val isTrusted: Boolean get() = integritySizeBytes <= TRUSTED_INTEGRITY_TOKEN_MAX_BYTES
 
         val isExpired: Boolean get() = closed.get() || !Instant.now().isBefore(expiry)
 
@@ -543,13 +655,14 @@ object BotGuardTokenGenerator {
                 Timber.tag(TAG).d("BotGuard executed — requesting integrity token from GenerateIT")
                 requestBotGuard(GENERATE_IT_URL, JSONArray().put(REQUEST_KEY).put(botguardResponse).toString()) { body ->
                     try {
-                        val (tokenU8, lifetimeSec) = parseIntegrityToken(body)
-                        expiry = Instant.now().plusSeconds(lifetimeSec).minus(10, ChronoUnit.MINUTES)
+                        val integrity = parseIntegrityToken(body)
+                        expiry = Instant.now().plusSeconds(integrity.lifetimeSeconds).minus(10, ChronoUnit.MINUTES)
+                        integritySizeBytes = integrity.sizeBytes
 
                         webView.evaluateJavascript(
                             """
                             try {
-                                this.integrityToken = $tokenU8;
+                                this.integrityToken = ${integrity.bytesLiteral};
                                 createPoTokenMinter(webPoSignalOutput, integrityToken).then(function() {
                                     $JS_BRIDGE.onMinterReady();
                                 }).catch(function(e) {
@@ -707,7 +820,8 @@ object BotGuardTokenGenerator {
                         val wv =
                             WebView(context).apply {
                                 settings.javaScriptEnabled = true
-                                settings.userAgentString = WV_USER_AGENT
+                                settings.userAgentString = clientUserAgent
+                                applyDesktopClientHints(settings)
                                 settings.blockNetworkLoads = true
                                 webChromeClient =
                                     object : WebChromeClient() {
@@ -733,10 +847,32 @@ object BotGuardTokenGenerator {
                             }
                         engine = BotGuardEngine(wv, cont)
                         cont.invokeOnCancellation {
-                            wv.post(engine::close)
+                            Handler(Looper.getMainLooper()).post(engine::close)
                         }
                         wv.addJavascriptInterface(engine, JS_BRIDGE)
                         engine.startBootstrap()
+                    }
+                }
+            }
+
+            private fun applyDesktopClientHints(settings: WebSettings) {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                    try {
+                        val metadata =
+                            UserAgentMetadata
+                                .Builder(WebSettingsCompat.getUserAgentMetadata(settings))
+                                .setMobile(false)
+                                .setPlatform("Linux")
+                                .setPlatformVersion("")
+                                .setModel("")
+                                .apply {
+                                    if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA_FORM_FACTORS)) {
+                                        setFormFactors(listOf(UserAgentMetadata.FORM_FACTOR_DESKTOP))
+                                    }
+                                }.build()
+                        WebSettingsCompat.setUserAgentMetadata(settings, metadata)
+                    } catch (failure: Exception) {
+                        Timber.tag(TAG).w(failure, "Unable to align user-agent client hints with the desktop user agent")
                     }
                 }
             }
