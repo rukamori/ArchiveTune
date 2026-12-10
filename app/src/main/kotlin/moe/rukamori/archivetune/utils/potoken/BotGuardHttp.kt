@@ -20,8 +20,10 @@ import kotlin.coroutines.resumeWithException
 
 internal class BotGuardHttp(
     private val client: Call.Factory,
-    private val userAgent: String,
+    private val userAgent: () -> String,
 ) {
+    constructor(client: Call.Factory, userAgent: String) : this(client, { userAgent })
+
     suspend fun fetch(
         url: String,
         jsonBody: String? = null,
@@ -87,7 +89,7 @@ internal class BotGuardHttp(
         Request
             .Builder()
             .url(url)
-            .header("User-Agent", userAgent)
+            .header("User-Agent", userAgent())
             .header("Accept", "*/*")
             .header("Accept-Language", "en-US,en;q=0.7")
             .apply {
