@@ -43,7 +43,7 @@ class AppUpdateUseCase @Inject constructor(
             downloadUrl = Updater.getReleaseDownloadUrl(release),
             isUpdateAvailable = Updater.isUpdateAvailable(version, BuildConfig.VERSION_NAME),
             isMandatory = Updater.newerStableReleaseCount(releases, BuildConfig.VERSION_NAME) >= 2,
-            canInstallInApp = BuildConfig.DISTRIBUTION == "gms",
+            canInstallInApp = BuildConfig.DISTRIBUTION == "gms" && !release.downloadUrl.isNullOrBlank(),
         )
     }
 
