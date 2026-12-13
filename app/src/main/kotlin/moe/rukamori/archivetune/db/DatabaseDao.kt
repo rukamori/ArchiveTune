@@ -318,7 +318,41 @@ interface DatabaseDao {
     fun likedSongsCount(): Flow<Int>
 
     @Transaction
-    @Query("SELECT song.* FROM song JOIN song_album_map ON song.id = song_album_map.songId WHERE song_album_map.albumId = COALESCE((SELECT targetId FROM local_music_alias WHERE sourceId = :albumId AND kind = 'album'), :albumId) ORDER BY COALESCE(song.discNumber, 1), COALESCE(song.trackNumber, song_album_map.`index` + 1), song.isLocal DESC, song.id")
+    @Query(
+        """
+        SELECT song.*
+        FROM song
+        JOIN song_album_map AS albumMap ON song.id = albumMap.songId
+        WHERE albumMap.albumId = COALESCE(
+            (SELECT targetId FROM local_music_alias WHERE sourceId = :albumId AND kind = 'album'),
+            :albumId
+        )
+          AND (
+            song.isLocal = 1
+            OR NOT EXISTS (
+                SELECT 1
+                FROM song AS localSong
+                JOIN song_album_map AS localMap ON localSong.id = localMap.songId
+                WHERE localMap.albumId = albumMap.albumId
+                  AND localSong.isLocal = 1
+                  AND COALESCE(localSong.discNumber, 1) = COALESCE(song.discNumber, 1)
+                  AND (
+                    COALESCE(localSong.trackNumber, localMap.`index` + 1) =
+                        COALESCE(song.trackNumber, albumMap.`index` + 1)
+                    OR (
+                        (localSong.trackNumber IS NULL OR song.trackNumber IS NULL)
+                        AND LOWER(TRIM(localSong.title)) = LOWER(TRIM(song.title))
+                    )
+                  )
+            )
+          )
+        ORDER BY
+            COALESCE(song.discNumber, 1),
+            COALESCE(song.trackNumber, albumMap.`index` + 1),
+            song.isLocal DESC,
+            song.id
+        """,
+    )
     fun albumSongs(albumId: String): Flow<List<Song>>
 
     @Transaction
