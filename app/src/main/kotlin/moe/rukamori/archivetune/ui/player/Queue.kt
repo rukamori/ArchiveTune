@@ -53,7 +53,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.LocalPlayerConnection
@@ -118,7 +117,8 @@ fun Queue(
     }
     LaunchedEffect(viewModel, lifecycleOwner, menuState, navController, playerBottomSheetState) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.events.collectLatest { event ->
+            // Process queue events sequentially so a new event cannot cancel an active undo snackbar.
+            viewModel.events.collect { event ->
                 when (event) {
                     is QueueEvent.Message -> snackbar.showSnackbar(
                         context.getString(event.resource, *event.arguments.toTypedArray()),
