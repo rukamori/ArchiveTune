@@ -1655,6 +1655,18 @@ interface DatabaseDao {
         inLibrary: LocalDateTime?,
     )
 
+    @Query(
+        """
+        UPDATE song
+        SET inLibrary = :inLibrary
+        WHERE id IN (:songIds) AND inLibrary IS NULL AND isLocal = 0
+        """,
+    )
+    fun addSongsToLibraryIfMissing(
+        songIds: List<String>,
+        inLibrary: LocalDateTime,
+    ): Int
+
     @Transaction
     @Query("SELECT COUNT(1) FROM related_song_map WHERE songId = :songId LIMIT 1")
     fun hasRelatedSongs(songId: String): Boolean
