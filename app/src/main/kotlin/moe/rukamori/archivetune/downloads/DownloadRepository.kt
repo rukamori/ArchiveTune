@@ -23,6 +23,7 @@ import moe.rukamori.archivetune.db.entities.PlaylistSongMap
 import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.playback.DownloadUtil
 import moe.rukamori.archivetune.playback.ExoDownloadService
+import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,6 +43,8 @@ interface DownloadRepository {
     fun resume(songIds: Collection<String>)
 
     fun remove(songIds: Collection<String>)
+
+    fun addToLibrary(songIds: Collection<String>)
 }
 
 @Singleton
@@ -116,6 +119,12 @@ class Media3DownloadRepository
                     false,
                 )
             }
+        }
+
+        override fun addToLibrary(songIds: Collection<String>) {
+            val distinctSongIds = songIds.distinct()
+            if (distinctSongIds.isEmpty()) return
+            database.addSongsToLibraryIfMissing(distinctSongIds, LocalDateTime.now())
         }
 
         private companion object {
