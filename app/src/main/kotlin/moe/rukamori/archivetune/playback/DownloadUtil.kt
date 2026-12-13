@@ -322,7 +322,14 @@ class DownloadUtil
         private fun addDownloadedSongToLibrary(mediaId: String) {
             downloadScope.launch {
                 try {
-                    restoreDownloadMetadata(listOf(mediaId))
+                    try {
+                        restoreDownloadMetadata(listOf(mediaId))
+                    } catch (exception: CancellationException) {
+                        throw exception
+                    } catch (exception: Exception) {
+                        Timber.w(exception, "Failed to restore metadata for completed download")
+                    }
+
                     database.withTransaction {
                         val downloadState = downloads.value[mediaId]?.state ?: return@withTransaction
                         val song = getSongByIdBlocking(mediaId)?.song
