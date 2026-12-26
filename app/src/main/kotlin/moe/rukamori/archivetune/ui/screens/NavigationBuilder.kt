@@ -15,6 +15,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -99,6 +101,7 @@ fun NavGraphBuilder.navigationBuilder(
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
     libraryScrollBehavior: TopAppBarScrollBehavior,
+    librarySelectionBar: MutableState<(@Composable () -> Unit)?>,
 ) {
     composable(Screens.Home.route) {
         HomeScreen(
@@ -110,7 +113,7 @@ fun NavGraphBuilder.navigationBuilder(
     composable(
         Screens.Library.route,
     ) {
-        LibraryScreen(navController = navController, scrollBehavior = libraryScrollBehavior)
+        LibraryScreen(navController = navController, scrollBehavior = libraryScrollBehavior, selectionBar = librarySelectionBar)
     }
     composable(Screens.Search.route) {
         SearchScreen(
