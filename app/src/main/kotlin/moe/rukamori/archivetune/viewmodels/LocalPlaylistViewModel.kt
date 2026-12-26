@@ -138,6 +138,10 @@ class LocalPlaylistViewModel
                     PlaylistSongSortType.PLAY_TIME -> {
                         visibleSongs.sortedBy { it.song.song.totalPlayTime }
                     }
+
+                    PlaylistSongSortType.DURATION -> {
+                        visibleSongs.sortedBy { it.song.song.duration }
+                    }
                 }.reversed(sortDescending && sortType != PlaylistSongSortType.CUSTOM)
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -502,7 +506,7 @@ class LocalPlaylistViewModel
         }
 
         suspend fun addSongToPlaylist(
-            song: moe.rukamori.archivetune.innertube.models.SongItem,
+            song: SongItem,
             browseId: String?,
         ): Boolean {
             return try {
