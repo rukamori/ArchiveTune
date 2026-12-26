@@ -733,6 +733,7 @@ internal fun LibraryNowPlayingArtwork(
     isActive: Boolean,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
 ) {
     val progress by animateFloatAsState(
         targetValue = if (isActive) 1f else 0f,
@@ -744,6 +745,7 @@ internal fun LibraryNowPlayingArtwork(
         thumbnailUrl = thumbnailUrl,
         isActive = isActive,
         isPlaying = isPlaying,
+        isSelected = isSelected,
         shape = shape,
         contentScale = ContentScale.Crop,
         showPlaceholder = true,
