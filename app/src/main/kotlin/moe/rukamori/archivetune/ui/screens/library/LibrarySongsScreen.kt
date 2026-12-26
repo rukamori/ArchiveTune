@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.screens.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -35,8 +36,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +62,7 @@ import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.SongFilter
 import moe.rukamori.archivetune.constants.SongFilterKey
 import moe.rukamori.archivetune.constants.SongSortDescendingKey
@@ -67,8 +73,10 @@ import moe.rukamori.archivetune.extensions.toMediaItem
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.playback.queues.ListQueue
 import moe.rukamori.archivetune.ui.component.LocalMenuState
+import moe.rukamori.archivetune.ui.menu.SelectionSongMenu
 import moe.rukamori.archivetune.ui.menu.SongMenu
 import moe.rukamori.archivetune.ui.screens.Screens
+import moe.rukamori.archivetune.utils.isInternetAvailable
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -79,6 +87,8 @@ private val SongFilterOptions = listOf(SongFilter.LIKED, SongFilter.DOWNLOADED, 
 @Composable
 fun LibrarySongsScreen(
     navController: NavController,
+    selectionBar: MutableState<(@Composable () -> Unit)?>,
+    isCurrentPage: Boolean,
     viewModel: LibrarySongsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -93,6 +103,17 @@ fun LibrarySongsScreen(
     var filter by rememberEnumPreference(SongFilterKey, SongFilter.LIKED)
 
     val songs by viewModel.allSongs.collectAsStateWithLifecycle()
+    val selectedSongIds = remember { mutableStateListOf<String>() }
+    LaunchedEffect(songs) {
+        val availableIds = songs.map { it.song.id }.toSet()
+        selectedSongIds.retainAll(availableIds)
+    }
+    LaunchedEffect(isCurrentPage) {
+        if (!isCurrentPage) selectedSongIds.clear()
+    }
+    BackHandler(enabled = isCurrentPage && selectedSongIds.isNotEmpty()) {
+        selectedSongIds.clear()
+    }
     val refreshState by viewModel.refreshState.collectAsStateWithLifecycle()
     val refreshLibrary = remember(viewModel, filter) { { viewModel.refresh(filter) } }
     val onRefreshErrorShown = remember(viewModel) { { viewModel.onRefreshErrorShown() } }
@@ -184,7 +205,12 @@ fun LibrarySongsScreen(
                         options = SongFilterOptions,
                         selected = filter,
                         label = { option -> stringResource(option.chipLabelRes()) },
-                        onSelect = { option -> filter = option },
+                        onSelect = { option ->
+                            if (filter != option) {
+                                selectedSongIds.clear()
+                                filter = option
+                            }
+                        },
                     )
                     LibrarySortButton(
                         label = stringResource(sortType.labelRes(sortDescending)),
@@ -229,9 +255,16 @@ fun LibrarySongsScreen(
                     song = song,
                     isActive = isActive,
                     isPlaying = isActive && isPlaying,
+                    isSelected = song.song.id in selectedSongIds,
                     showLikedBadge = filter != SongFilter.LIKED,
                     onClick = {
-                        if (isActive) {
+                        if (selectedSongIds.isNotEmpty()) {
+                            if (song.song.id in selectedSongIds) {
+                                selectedSongIds.remove(song.song.id)
+                            } else {
+                                selectedSongIds.add(song.song.id)
+                            }
+                        } else if (isActive) {
                             playerConnection.player.togglePlayPause()
                         } else {
                             playerConnection.playQueue(
@@ -241,6 +274,14 @@ fun LibrarySongsScreen(
                                     startIndex = index,
                                 ),
                             )
+                        }
+                    },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (song.song.id in selectedSongIds) {
+                            selectedSongIds.remove(song.song.id)
+                        } else {
+                            selectedSongIds.add(song.song.id)
                         }
                     },
                     onShowMenu = { fromLongPress ->
@@ -263,6 +304,55 @@ fun LibrarySongsScreen(
             }
         }
     }
+
+    val selectedIds = selectedSongIds.toList()
+    DisposableEffect(selectedIds, songs, isCurrentPage) {
+        selectionBar.value = if (isCurrentPage && selectedIds.isNotEmpty()) {
+            {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(AppBarHeight).background(MaterialTheme.colorScheme.surface),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = selectedSongIds::clear) {
+                        Icon(painterResource(R.drawable.close), contentDescription = stringResource(android.R.string.cancel))
+                    }
+                    Text(
+                        text = pluralStringResource(R.plurals.n_song, selectedIds.size, selectedIds.size),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    IconButton(onClick = {
+                        if (selectedIds.size == songs.size) {
+                            selectedSongIds.clear()
+                        } else {
+                            selectedSongIds.clear()
+                            selectedSongIds.addAll(songs.map { it.song.id })
+                        }
+                    }) {
+                        Icon(
+                            painterResource(if (selectedIds.size == songs.size) R.drawable.deselect else R.drawable.select_all),
+                            contentDescription = stringResource(if (selectedIds.size == songs.size) R.string.queue_deselect_all else R.string.queue_select_all),
+                        )
+                    }
+                    IconButton(onClick = {
+                        val selectedSongs = songs.filter { it.song.id in selectedIds }
+                        menuState.show {
+                            SelectionSongMenu(
+                                songSelection = selectedSongs,
+                                onDismiss = menuState::dismiss,
+                                clearAction = selectedSongIds::clear,
+                            )
+                        }
+                    }) {
+                        Icon(painterResource(R.drawable.more_vert), contentDescription = stringResource(R.string.options_label))
+                    }
+                }
+            }
+        } else {
+            null
+        }
+        onDispose { selectionBar.value = null }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -271,20 +361,21 @@ private fun LibrarySongRow(
     song: Song,
     isActive: Boolean,
     isPlaying: Boolean,
+    isSelected: Boolean,
     showLikedBadge: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onShowMenu: (fromLongPress: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val motion = MaterialTheme.motionScheme
     val containerColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        targetValue = if (isSelected || isActive) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
         animationSpec = motion.defaultEffectsSpec(),
         label = "LibrarySongRowContainer",
     )
     val contentColor by animateColorAsState(
-        targetValue =
-            if (isActive) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (isSelected || isActive) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         animationSpec = motion.defaultEffectsSpec(),
         label = "LibrarySongRowContent",
     )
@@ -308,7 +399,7 @@ private fun LibrarySongRow(
                 .background(containerColor)
                 .combinedClickable(
                     onClick = onClick,
-                    onLongClick = { onShowMenu(true) },
+                    onLongClick = onLongClick,
                 ).padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -316,6 +407,7 @@ private fun LibrarySongRow(
             thumbnailUrl = song.song.thumbnailUrl,
             isActive = isActive,
             isPlaying = isPlaying,
+            isSelected = isSelected,
             modifier = Modifier.size(56.dp),
         )
 
