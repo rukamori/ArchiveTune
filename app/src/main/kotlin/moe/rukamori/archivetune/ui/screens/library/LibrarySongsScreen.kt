@@ -395,6 +395,7 @@ private fun SongSortType.labelRes(descending: Boolean): Int =
         SongSortType.NAME -> if (descending) R.string.sort_z_to_a else R.string.sort_a_to_z
         SongSortType.ARTIST -> R.string.sort_artist
         SongSortType.PLAY_TIME -> R.string.most_played_sort
+        SongSortType.DURATION -> if (descending) R.string.longest_duration else R.string.shortest_duration
     }
 
 private fun SongSortType.menuLabelRes(): Int =
@@ -403,4 +404,5 @@ private fun SongSortType.menuLabelRes(): Int =
         SongSortType.NAME -> R.string.sort_a_to_z
         SongSortType.ARTIST -> R.string.sort_artist
         SongSortType.PLAY_TIME -> R.string.most_played_sort
+        SongSortType.DURATION -> R.string.duration_sort
     }

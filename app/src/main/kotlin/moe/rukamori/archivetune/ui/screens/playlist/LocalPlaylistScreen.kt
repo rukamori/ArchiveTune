@@ -125,7 +125,6 @@ import moe.rukamori.archivetune.ui.menu.SelectionSongMenu
 import moe.rukamori.archivetune.ui.menu.SongMenu
 import moe.rukamori.archivetune.ui.menu.SongSourceReplacementDialog
 import moe.rukamori.archivetune.ui.menu.removeSongFromRemotePlaylist
-import moe.rukamori.archivetune.ui.screens.playlist.PlaylistSuggestionsSection
 import moe.rukamori.archivetune.ui.utils.HeaderDownloadItem
 import moe.rukamori.archivetune.ui.utils.HeaderDownloadProgressIndicator
 import moe.rukamori.archivetune.ui.utils.HeaderDownloadState
@@ -828,6 +827,7 @@ fun LocalPlaylistScreen(
                                             PlaylistSongSortType.NAME -> R.string.sort_by_name
                                             PlaylistSongSortType.ARTIST -> R.string.sort_by_artist
                                             PlaylistSongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                            PlaylistSongSortType.DURATION -> R.string.sort_by_duration
                                         }
                                     },
                                     modifier = Modifier.weight(1f),

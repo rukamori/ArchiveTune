@@ -1866,6 +1866,10 @@ class MediaLibrarySessionCallback
                     PlaylistSongSortType.PLAY_TIME -> {
                         songs.sortedBy { it.song.totalPlayTime }
                     }
+
+                    PlaylistSongSortType.DURATION -> {
+                        songs.sortedBy { it.song.duration }
+                    }
                 }
             return if (option.descending && option.sortType != PlaylistSongSortType.CUSTOM) {
                 sorted.asReversed()
@@ -1900,6 +1904,10 @@ class MediaLibrarySessionCallback
 
                     PlaylistSongSortType.PLAY_TIME -> {
                         sortedBy { it.song.song.totalPlayTime }
+                    }
+
+                    PlaylistSongSortType.DURATION -> {
+                        sortedBy { it.song.song.duration }
                     }
                 }
             return if (option.descending && option.sortType != PlaylistSongSortType.CUSTOM) {
@@ -2340,6 +2348,8 @@ class MediaLibrarySessionCallback
                 PlaylistSongSortType.ARTIST -> SongSortType.ARTIST
 
                 PlaylistSongSortType.PLAY_TIME -> SongSortType.PLAY_TIME
+
+                PlaylistSongSortType.DURATION -> SongSortType.DURATION
             }
 
         private fun songTitleComparator(): Comparator<Song> = compareBy(songTitleCollator()) { it.song.title }
@@ -2748,6 +2758,16 @@ class MediaLibrarySessionCallback
                         sortType = PlaylistSongSortType.PLAY_TIME,
                         descending = false,
                         titleRes = R.string.sort_by_play_time,
+                    ),
+                    AutoPlaylistSortOption(
+                        sortType = PlaylistSongSortType.DURATION,
+                        descending = true,
+                        titleRes = R.string.sort_by_duration,
+                    ),
+                    AutoPlaylistSortOption(
+                        sortType = PlaylistSongSortType.DURATION,
+                        descending = false,
+                        titleRes = R.string.sort_by_duration,
                     ),
                 )
         }
