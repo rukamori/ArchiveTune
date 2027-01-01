@@ -89,6 +89,7 @@ class OnlineSearchViewModel
             decodeOnlineSearchQuery(
                 savedStateHandle.get<String>(OnlineSearchResultArgument).orEmpty(),
             )
+        private val relevance = SearchRelevance(query)
         val filter = MutableStateFlow<YouTube.SearchFilter?>(null)
         var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
             private set
@@ -224,7 +225,7 @@ class OnlineSearchViewModel
                                 summaries =
                                     contentFilteredPage.summaries.mapNotNull { summary ->
                                         summary
-                                            .copy(items = filterAiContent(summary.items, aiContentFilterPolicy))
+                                            .copy(items = relevance.rank(filterAiContent(summary.items, aiContentFilterPolicy)))
                                             .takeIf { filteredSummary -> filteredSummary.items.isNotEmpty() }
                                     },
                             )
@@ -249,12 +250,14 @@ class OnlineSearchViewModel
                         val aiContentFilterPolicy = loadAiContentFilterPolicy()
                         viewStateMap[filterKey] =
                             ItemsPage(
-                                filterAiContent(
-                                    result.items
-                                        .distinctBy { it.id }
-                                        .filterExplicit(hideExplicit())
-                                        .filterVideo(hideVideo()),
-                                    aiContentFilterPolicy,
+                                relevance.rank(
+                                    filterAiContent(
+                                        result.items
+                                            .distinctBy { it.id }
+                                            .filterExplicit(hideExplicit())
+                                            .filterVideo(hideVideo()),
+                                        aiContentFilterPolicy,
+                                    ),
                                 ),
                                 result.continuation,
                             )
@@ -302,6 +305,19 @@ class OnlineSearchViewModel
                     isLoadingMore = false
                 }
             }
+        }
+
+        fun topResults(sections: List<List<YTItem>>): List<YTItem> {
+            if (summaryPage == null && summaryError == null) return emptyList()
+            val serverResults =
+                summaryPage
+                    ?.summaries
+                    ?.firstOrNull()
+                    ?.items
+                    .orEmpty()
+            if (serverResults.any(relevance::isExactMatch)) return serverResults
+            val exactMatch = sections.asSequence().flatten().firstOrNull(relevance::isExactMatch) ?: return serverResults
+            return listOf(exactMatch) + serverResults.filterNot { it.id == exactMatch.id }
         }
 
         fun sortedItems(
