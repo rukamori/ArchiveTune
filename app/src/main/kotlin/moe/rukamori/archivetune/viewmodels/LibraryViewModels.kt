@@ -233,6 +233,10 @@ class LibrarySongsViewModel
                                             SongSortType.PLAY_TIME -> {
                                                 songs.sortedBy { song: Song -> song.song.totalPlayTime }
                                             }
+
+                                            SongSortType.DURATION -> {
+                                                songs.sortedBy { song: Song -> song.song.duration }
+                                            }
                                         }.reversed(descending)
                                             .filterExplicit(hideExplicit)
                                             .filterVideo(hideVideo)

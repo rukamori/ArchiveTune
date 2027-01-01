@@ -547,6 +547,7 @@ enum class SongSortType {
     NAME,
     ARTIST,
     PLAY_TIME,
+    DURATION,
 }
 
 enum class PlaylistSongSortType {
@@ -555,6 +556,7 @@ enum class PlaylistSongSortType {
     NAME,
     ARTIST,
     PLAY_TIME,
+    DURATION,
 }
 
 enum class AutoPlaylistSongSortType {
@@ -562,6 +564,7 @@ enum class AutoPlaylistSongSortType {
     NAME,
     ARTIST,
     PLAY_TIME,
+    DURATION,
 }
 
 enum class ArtistSortType {

@@ -102,6 +102,10 @@ interface DatabaseDao {
     @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL ORDER BY totalPlayTime")
     fun songsByPlayTimeAsc(): Flow<List<Song>>
 
+    @Transaction
+    @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL ORDER BY duration")
+    fun songsByDurationAsc(): Flow<List<Song>>
+
     fun songs(
         sortType: SongSortType,
         descending: Boolean,
@@ -154,6 +158,14 @@ interface DatabaseDao {
                 songsByPlayTimeAsc()
             }
         }
+
+        SongSortType.DURATION -> {
+            if (filterVideo) {
+                songsByDurationAscNoVideo()
+            } else {
+                songsByDurationAsc()
+            }
+        }
     }.map { songs ->
         songs.filter { song -> song.artists.none { it.blockedAt != null } }.reversed(descending)
     }
@@ -199,6 +211,16 @@ interface DatabaseDao {
     fun songsByPlayTimeAscNoVideo(): Flow<List<Song>>
 
     @Transaction
+    @Query(
+        """
+        SELECT * FROM song
+        WHERE inLibrary IS NOT NULL AND isMusicVideo = 0
+        ORDER BY duration
+        """,
+    )
+    fun songsByDurationAscNoVideo(): Flow<List<Song>>
+
+    @Transaction
     @Query("SELECT * FROM song WHERE liked ORDER BY rowId")
     fun likedSongsByRowIdAsc(): Flow<List<Song>>
 
@@ -213,6 +235,10 @@ interface DatabaseDao {
     @Transaction
     @Query("SELECT * FROM song WHERE liked ORDER BY totalPlayTime")
     fun likedSongsByPlayTimeAsc(): Flow<List<Song>>
+
+    @Transaction
+    @Query("SELECT * FROM song WHERE liked ORDER BY duration")
+    fun likedSongsByDurationAsc(): Flow<List<Song>>
 
     @Query("SELECT id, likedDate FROM song WHERE liked AND likedDate IS NOT NULL AND id IN (:songIds)")
     suspend fun likedSongDates(songIds: List<String>): List<LikedSongDate>
@@ -269,6 +295,14 @@ interface DatabaseDao {
                 likedSongsByPlayTimeAsc()
             }
         }
+
+        SongSortType.DURATION -> {
+            if (filterVideo) {
+                likedSongsByDurationAscNoVideo()
+            } else {
+                likedSongsByDurationAsc()
+            }
+        }
     }.map { songs ->
         songs.filter { song -> song.artists.none { it.blockedAt != null } }.reversed(descending)
     }
@@ -312,6 +346,16 @@ interface DatabaseDao {
         """,
     )
     fun likedSongsByPlayTimeAscNoVideo(): Flow<List<Song>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM song
+        WHERE liked AND isMusicVideo = 0
+        ORDER BY duration
+        """,
+    )
+    fun likedSongsByDurationAscNoVideo(): Flow<List<Song>>
 
     @Transaction
     @Query("SELECT COUNT(1) FROM song WHERE liked")

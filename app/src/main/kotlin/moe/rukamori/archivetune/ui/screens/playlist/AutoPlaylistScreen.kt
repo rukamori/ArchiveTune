@@ -485,6 +485,7 @@ fun AutoPlaylistScreen(
                                     AutoPlaylistSongSortType.NAME -> R.string.sort_by_name
                                     AutoPlaylistSongSortType.ARTIST -> R.string.sort_by_artist
                                     AutoPlaylistSongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                    AutoPlaylistSongSortType.DURATION -> R.string.sort_by_duration
                                 }
                             },
                             modifier = Modifier.weight(1f),

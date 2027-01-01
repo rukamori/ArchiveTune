@@ -137,6 +137,10 @@ fun CachePlaylistScreen(
                     SongSortType.PLAY_TIME -> {
                         cachedSongs.sortedBy { it.song.totalPlayTime }
                     }
+
+                    SongSortType.DURATION -> {
+                        cachedSongs.sortedBy { it.song.duration }
+                    }
                 }.let { if (sortDescending) it.reversed() else it }
 
             sortedSongs.map { song -> ItemWrapper(song) }
@@ -303,6 +307,7 @@ fun CachePlaylistScreen(
                                         SongSortType.NAME -> R.string.sort_by_name
                                         SongSortType.ARTIST -> R.string.sort_by_artist
                                         SongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                        SongSortType.DURATION -> R.string.sort_by_duration
                                     }
                                 },
                                 modifier = Modifier.weight(1f),

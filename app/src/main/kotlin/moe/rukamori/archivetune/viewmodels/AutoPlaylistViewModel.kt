@@ -59,6 +59,7 @@ class AutoPlaylistViewModel
                 AutoPlaylistSongSortType.NAME -> SongSortType.NAME
                 AutoPlaylistSongSortType.ARTIST -> SongSortType.ARTIST
                 AutoPlaylistSongSortType.PLAY_TIME -> SongSortType.PLAY_TIME
+                AutoPlaylistSongSortType.DURATION -> SongSortType.DURATION
             }
 
         @OptIn(ExperimentalCoroutinesApi::class)
