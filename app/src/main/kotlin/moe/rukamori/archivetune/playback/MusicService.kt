@@ -141,6 +141,9 @@ import moe.rukamori.archivetune.cast.CastPlaybackRepository
 import moe.rukamori.archivetune.cast.CastPlaybackRepositoryLocator
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
 import moe.rukamori.archivetune.constants.AudioOffload
+import moe.rukamori.archivetune.constants.AutoEqEnabledKey
+import moe.rukamori.archivetune.constants.AutoEqProfileJsonKey
+import moe.rukamori.archivetune.constants.AutoEqToneKey
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.AutoDownloadOnLikeKey
@@ -157,6 +160,9 @@ import moe.rukamori.archivetune.constants.DiscordTokenKey
 import moe.rukamori.archivetune.constants.EnableDiscordRPCKey
 import moe.rukamori.archivetune.constants.EnableLastFMScrobblingKey
 import moe.rukamori.archivetune.constants.EqualizerAutoHeadroomEnabledKey
+import moe.rukamori.archivetune.equalizer.ParametricEqSpec
+import moe.rukamori.archivetune.equalizer.activeSpec
+import moe.rukamori.archivetune.equalizer.decodeAutoEqSettings
 import moe.rukamori.archivetune.constants.EqualizerBandLevelsMbKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostEnabledKey
 import moe.rukamori.archivetune.constants.EqualizerBassBoostStrengthKey
@@ -884,6 +890,9 @@ class MusicService :
             ),
         )
 
+    @Volatile
+    private var parametricEqSpec: ParametricEqSpec? = null
+
     private var audioEffectsSessionId: Int? = null
     private var audioEffectsInitializationJob: Job? = null
     private var equalizer: Equalizer? = null
@@ -1490,10 +1499,11 @@ class MusicService :
             val volume = (prefs[PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f)
             val offload = prefs[AudioOffload] ?: false
             val crossfadePrefEnabled = prefs[CrossfadeEnabledKey] ?: false
+            val autoEqActive = (prefs[AutoEqEnabledKey] ?: false) && prefs[AutoEqProfileJsonKey] != null
             withContext(Dispatchers.Main) {
                 player.repeatMode = repeatMode
                 playerVolume.value = volume
-                updateAudioOffload(offload && !crossfadePrefEnabled && !bitPerfectOutput.dacClaimed.value)
+                updateAudioOffload(offload && !crossfadePrefEnabled && !autoEqActive && !bitPerfectOutput.dacClaimed.value)
             }
         }
 
@@ -1652,9 +1662,10 @@ class MusicService :
         combine(
             dataStore.data.map { it[AudioOffload] ?: false },
             dataStore.data.map { it[CrossfadeEnabledKey] ?: false },
+            dataStore.data.map { (it[AutoEqEnabledKey] ?: false) && it[AutoEqProfileJsonKey] != null },
             bitPerfectOutput.dacClaimed,
-        ) { offloadEnabled, crossfadeEnabled, dacClaimed ->
-            offloadEnabled && !crossfadeEnabled && !dacClaimed
+        ) { offloadEnabled, crossfadeEnabled, autoEqActive, dacClaimed ->
+            offloadEnabled && !crossfadeEnabled && !autoEqActive && !dacClaimed
         }.distinctUntilChanged()
             .collectLatest(scope) { effectiveOffload ->
                 updateAudioOffload(effectiveOffload)
@@ -1712,6 +1723,13 @@ class MusicService :
             .collectLatest(scope) { enabled ->
                 wakelockEnabled = enabled
                 updateWakeLock()
+            }
+
+        dataStore.data
+            .map { Triple(it[AutoEqEnabledKey] ?: false, it[AutoEqProfileJsonKey], it[AutoEqToneKey]) }
+            .distinctUntilChanged()
+            .collectLatest(scope) { (enabled, profile, tone) ->
+                parametricEqSpec = decodeAutoEqSettings(enabled, profile, tone).activeSpec()
             }
 
         dataStore.data
@@ -8706,6 +8724,7 @@ class MusicService :
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
                                 smartMixProcessor,
+                                ParametricEqAudioProcessor { parametricEqSpec },
                                 SilenceSkippingAudioProcessor(
                                     1_500_000L,
                                     0.35f,

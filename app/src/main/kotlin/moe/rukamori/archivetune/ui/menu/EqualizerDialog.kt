@@ -19,12 +19,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -113,6 +111,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.equalizer.EqualizerControlMode
 import moe.rukamori.archivetune.equalizer.EqualizerTone
+import moe.rukamori.archivetune.viewmodels.AutoEqViewModel
 import moe.rukamori.archivetune.viewmodels.EqualizerEffect
 import moe.rukamori.archivetune.viewmodels.EqualizerPresetUiModel
 import moe.rukamori.archivetune.viewmodels.EqualizerProfileUiModel
@@ -159,8 +158,11 @@ fun EqualizerDialog(
     onDismiss: () -> Unit,
     openSystemEqualizer: () -> Unit,
     viewModel: EqualizerViewModel = hiltViewModel(),
+    autoEqViewModel: AutoEqViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val autoEqCard by autoEqViewModel.card.collectAsStateWithLifecycle()
+    val autoEqPicker by autoEqViewModel.picker.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val importLauncher =
@@ -191,6 +193,10 @@ fun EqualizerDialog(
                 }
             }
         }
+    }
+
+    LaunchedEffect(autoEqViewModel, context) {
+        autoEqViewModel.failures.collect { messageResId -> snackbarHostState.showSnackbar(context.getString(messageResId)) }
     }
 
     val actions =
@@ -237,7 +243,28 @@ fun EqualizerDialog(
             snackbarHostState = snackbarHostState,
             onDismiss = onDismiss,
             actions = actions,
+            autoEqSection = { modifier ->
+                AutoEqCard(
+                    state = autoEqCard,
+                    onOpenPicker = autoEqViewModel::openPicker,
+                    onEnabledChange = autoEqViewModel::setEnabled,
+                    onToneChange = autoEqViewModel::setTone,
+                    modifier = modifier,
+                )
+            },
         )
+        if (autoEqPicker.visible) {
+            AutoEqPickerSheet(
+                state = autoEqPicker,
+                selection = autoEqCard.selection,
+                onQueryChange = autoEqViewModel::updateQuery,
+                onCategoryChange = autoEqViewModel::selectCategory,
+                onProfileClick = autoEqViewModel::selectProfile,
+                onRetry = autoEqViewModel::retryCatalog,
+                onClearProfile = autoEqViewModel::clearProfile,
+                onDismiss = autoEqViewModel::dismissPicker,
+            )
+        }
     }
 }
 
@@ -247,6 +274,7 @@ private fun EqualizerScreen(
     snackbarHostState: SnackbarHostState,
     onDismiss: () -> Unit,
     actions: EqualizerActions,
+    autoEqSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -296,6 +324,7 @@ private fun EqualizerScreen(
                         contentPadding = contentPadding,
                         message = stringResource(R.string.eq_waiting_for_audio_session),
                         onOpenSystemEqualizer = actions.onOpenSystemEqualizer,
+                        autoEqSection = autoEqSection,
                     )
                 }
 
@@ -304,11 +333,17 @@ private fun EqualizerScreen(
                         contentPadding = contentPadding,
                         message = stringResource(screenState.messageResId),
                         onOpenSystemEqualizer = actions.onOpenSystemEqualizer,
+                        autoEqSection = autoEqSection,
                     )
                 }
 
                 is EqualizerScreenState.Success -> {
-                    EqualizerContent(model = screenState.model, contentPadding = contentPadding, actions = actions)
+                    EqualizerContent(
+                        model = screenState.model,
+                        contentPadding = contentPadding,
+                        actions = actions,
+                        autoEqSection = autoEqSection,
+                    )
                 }
             }
         }
@@ -339,6 +374,7 @@ private fun EqualizerContent(
     model: EqualizerUiModel,
     contentPadding: PaddingValues,
     actions: EqualizerActions,
+    autoEqSection: @Composable (Modifier) -> Unit,
 ) {
     val choreography = remember { EqualizerEntranceChoreography() }
     var activeBand by remember { mutableStateOf<Int?>(null) }
@@ -347,9 +383,9 @@ private fun EqualizerContent(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth >= ExpandedLayoutMinWidth) {
-            ExpandedEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange)
+            ExpandedEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection)
         } else {
-            CompactEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange)
+            CompactEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection)
         }
     }
 }
@@ -362,6 +398,7 @@ private fun CompactEqualizerLayout(
     choreography: EqualizerEntranceChoreography,
     activeBand: Int?,
     onBandActiveChange: (Int, Boolean) -> Unit,
+    autoEqSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val advanced = model.controlMode == EqualizerControlMode.ADVANCED
@@ -378,6 +415,9 @@ private fun CompactEqualizerLayout(
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        item(key = "autoEq", contentType = "autoEq") {
+            autoEqSection(itemModifier.equalizerEntrance(choreography, "autoEq", 0))
+        }
         item(key = "power", contentType = "power") {
             PowerHero(model, actions.onEnabledChange, itemModifier.equalizerEntrance(choreography, "power", 0))
         }
@@ -438,6 +478,7 @@ private fun ExpandedEqualizerLayout(
     choreography: EqualizerEntranceChoreography,
     activeBand: Int?,
     onBandActiveChange: (Int, Boolean) -> Unit,
+    autoEqSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val columnPadding =
@@ -466,6 +507,7 @@ private fun ExpandedEqualizerLayout(
             modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).then(columnPadding),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            autoEqSection(Modifier.fillMaxWidth().equalizerEntrance(choreography, "autoEq", 1))
             PowerHero(model, actions.onEnabledChange, Modifier.fillMaxWidth().equalizerEntrance(choreography, "power", 1))
             ModeSwitcher(model.controlMode, actions.onModeChange, Modifier.fillMaxWidth().equalizerEntrance(choreography, "mode", 2))
             PresetsSection(model, actions.onPresetClick, Modifier.fillMaxWidth().equalizerEntrance(choreography, "presets", 3))
@@ -618,34 +660,17 @@ private fun PresetsSection(
     onPresetClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val motion = MaterialTheme.motionScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading(title = stringResource(R.string.eq_presets), supporting = stringResource(R.string.eq_presets_description))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(count = model.presets.size, key = { model.presets[it].id }, contentType = { "preset" }) { index ->
                 val preset = model.presets[index]
-                ToggleButton(
-                    checked = preset.isSelected,
-                    onCheckedChange = { if (!preset.isSelected) onPresetClick(preset.id) },
+                EqPillChip(
+                    label = presetLabel(preset, index),
+                    selected = preset.isSelected,
                     enabled = model.enabled,
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                ) {
-                    AnimatedVisibility(
-                        visible = preset.isSelected,
-                        enter = fadeIn(motion.fastEffectsSpec()) + expandHorizontally(motion.fastSpatialSpec()),
-                        exit = fadeOut(motion.fastEffectsSpec()) + shrinkHorizontally(motion.fastSpatialSpec()),
-                    ) {
-                        Row {
-                            Icon(
-                                painter = painterResource(R.drawable.check),
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.IconSize),
-                            )
-                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        }
-                    }
-                    Text(text = presetLabel(preset, index), maxLines = 1)
-                }
+                    onClick = { onPresetClick(preset.id) },
+                )
             }
         }
     }
@@ -1337,11 +1362,7 @@ private fun SectionHeading(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
+            EqOverline(text = title, modifier = Modifier.semantics { heading() })
             Text(text = supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         action?.invoke()
@@ -1458,8 +1479,14 @@ private fun EqualizerMessage(
     contentPadding: PaddingValues,
     message: String,
     onOpenSystemEqualizer: () -> Unit,
+    autoEqSection: @Composable (Modifier) -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp), contentAlignment = Alignment.Center) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(32.dp),
+    ) {
+        autoEqSection(Modifier.widthIn(max = CompactContentMaxWidth).fillMaxWidth())
         Column(
             modifier = Modifier.widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
