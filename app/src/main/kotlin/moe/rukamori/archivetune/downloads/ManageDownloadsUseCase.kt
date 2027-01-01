@@ -109,6 +109,8 @@ class ManageDownloadsUseCase
 
         fun remove(songIds: Collection<String>) = repository.remove(songIds)
 
+        fun addToLibrary(songIds: Collection<String>) = repository.addToLibrary(songIds)
+
         private fun mapSnapshot(snapshot: DownloadRepositorySnapshot): DownloadLibraryUiModel {
             val now = SystemClock.elapsedRealtime()
             val speeds = calculateSpeeds(snapshot.downloads, now)

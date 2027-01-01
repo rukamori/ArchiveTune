@@ -54,6 +54,7 @@ import moe.rukamori.archivetune.db.entities.FormatEntity
 import moe.rukamori.archivetune.di.DownloadCache
 import moe.rukamori.archivetune.di.PlayerCache
 import moe.rukamori.archivetune.downloads.DownloadedArtworkRepository
+import moe.rukamori.archivetune.downloads.shouldAddDownloadedSongToLibrary
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.models.toMediaMetadata
 import moe.rukamori.archivetune.playback.stream.AudioStreamRequest
@@ -238,6 +239,7 @@ class DownloadUtil
                                 }
                             }
                             if (download.state == Download.STATE_COMPLETED) {
+                                addDownloadedSongToLibrary(download.request.id)
                                 scheduleDownloadedArtwork(download.request.id)
                                 playbackCacheReuseIds.remove(download.request.id)
                             } else if (download.state == Download.STATE_FAILED) {
@@ -313,6 +315,32 @@ class DownloadUtil
                     activeDownloads.forEach { download ->
                         set(download.request.id, download.toProgressSnapshot())
                     }
+                }
+            }
+        }
+
+        private fun addDownloadedSongToLibrary(mediaId: String) {
+            downloadScope.launch {
+                try {
+                    try {
+                        restoreDownloadMetadata(listOf(mediaId))
+                    } catch (exception: CancellationException) {
+                        throw exception
+                    } catch (exception: Exception) {
+                        Timber.w(exception, "Failed to restore metadata for completed download")
+                    }
+
+                    database.withTransaction {
+                        val downloadState = downloads.value[mediaId]?.state ?: return@withTransaction
+                        val song = getSongByIdBlocking(mediaId)?.song
+                        if (shouldAddDownloadedSongToLibrary(downloadState, song)) {
+                            addSongsToLibraryIfMissing(listOf(mediaId), LocalDateTime.now())
+                        }
+                    }
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    Timber.w(exception, "Failed to add completed download to library")
                 }
             }
         }

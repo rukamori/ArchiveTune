@@ -367,6 +367,16 @@ class DownloadLibraryViewModel
             clearSelection()
         }
 
+        fun addSelectionToLibrary() {
+            val state = successState() ?: return
+            if (state.controls.selectedTab != DownloadLibraryTab.DOWNLOADED) return
+            val songIds = state.selectedEntries.selectedSongIds()
+            clearSelection()
+            if (songIds.isNotEmpty()) {
+                runAction(SELECTION_ACTION_KEY) { manageDownloads.addToLibrary(songIds) }
+            }
+        }
+
         fun pause(entry: DownloadEntryUiModel) = runAction(entry.id) { manageDownloads.pause(entry.songIds) }
 
         fun resume(entry: DownloadEntryUiModel) = runAction(entry.id) { manageDownloads.resume(entry.songIds) }

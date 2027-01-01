@@ -248,6 +248,7 @@ fun DownloadLibraryScreen(
                 onPlaySelection = viewModel::playSelection,
                 onPlaySelectionNext = viewModel::playSelectionNext,
                 onAddSelectionToQueue = viewModel::addSelectionToQueue,
+                onAddSelectionToLibrary = viewModel::addSelectionToLibrary,
                 onPauseSelection = viewModel::pauseSelection,
                 onResumeSelection = viewModel::resumeSelection,
                 onRequestRemoveSelection = viewModel::requestRemoveSelection,
@@ -301,6 +302,7 @@ private class DownloadLibraryActions(
     val onPlaySelection: (Boolean) -> Unit,
     val onPlaySelectionNext: () -> Unit,
     val onAddSelectionToQueue: () -> Unit,
+    val onAddSelectionToLibrary: () -> Unit,
     val onPauseSelection: () -> Unit,
     val onResumeSelection: () -> Unit,
     val onRequestRemoveSelection: () -> Unit,
@@ -1846,6 +1848,11 @@ private fun DownloadSelectionToolbar(
             DownloadToolbarAction(R.drawable.pause, stringResource(R.string.pause_download), actions.onPauseSelection)
             DownloadToolbarAction(R.drawable.play, stringResource(R.string.resume_download), actions.onResumeSelection)
         } else {
+            DownloadToolbarAction(
+                R.drawable.library_add,
+                stringResource(R.string.add_to_library),
+                actions.onAddSelectionToLibrary,
+            )
             DownloadToolbarAction(R.drawable.play, stringResource(R.string.play)) { actions.onPlaySelection(false) }
             DownloadToolbarAction(R.drawable.shuffle, stringResource(R.string.shuffle)) { actions.onPlaySelection(true) }
             DownloadToolbarAction(R.drawable.playlist_play, stringResource(R.string.play_next), actions.onPlaySelectionNext)
