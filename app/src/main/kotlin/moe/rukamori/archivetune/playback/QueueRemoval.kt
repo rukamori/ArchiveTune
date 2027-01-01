@@ -14,52 +14,94 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import moe.rukamori.archivetune.extensions.buildRestoredShuffleOrderIndices
 
+private data class QueueEntryIdentity(val id: String)
+
+internal fun queueRemovalIdentity(queueEntryId: String?, timelineUid: Any): Any =
+    queueEntryId?.takeIf { it.isNotBlank() }?.let(::QueueEntryIdentity) ?: timelineUid
+
+internal fun restoreQueueOrder(
+    originalOrder: List<Any>,
+    currentOrder: List<Any>,
+    removedKeys: Set<Any>,
+): List<Any> {
+    val currentKeys = currentOrder.toHashSet()
+    val before = mutableMapOf<Any, List<Any>>()
+    var pending = mutableListOf<Any>()
+    var lastSurvivingKey: Any? = null
+    originalOrder.forEach { key ->
+        if (key in removedKeys) {
+            pending.add(key)
+        } else if (key in currentKeys) {
+            if (pending.isNotEmpty()) {
+                before[key] = pending
+                pending = mutableListOf()
+            }
+            lastSurvivingKey = key
+        }
+    }
+    return buildList(currentOrder.size + removedKeys.size) {
+        if (lastSurvivingKey == null) addAll(pending)
+        currentOrder.forEach { key ->
+            before[key]?.let { addAll(it) }
+            add(key)
+            if (key == lastSurvivingKey) addAll(pending)
+        }
+    }
+}
+
 internal class QueueRemoval private constructor(
     private val source: Player,
     private val originalWindows: List<Timeline.Window>,
-    private val originalShuffleUids: List<Any>,
-    private val removedUids: Set<Any>,
+    private val originalShuffleKeys: List<Any>,
+    private val removedKeys: Set<Any>,
 ) {
-    val removedItems = originalWindows.filter { it.uid in removedUids }.map { it.mediaItem }
+    val removedItems = originalWindows.filter { it.removalKey() in removedKeys }.map { it.mediaItem }
 
     fun restore(player: Player): Boolean {
         if (player !== source) return false
 
         val currentWindows = player.currentTimeline.windows()
-        val currentUids = currentWindows.map { it.uid }
-        val originalUids = originalWindows.map { it.uid }
-        val survivingUids = originalUids.filterNot { it in removedUids }.toHashSet()
-        if (survivingUids.isEmpty()) {
-            if (currentUids.isNotEmpty()) return false
-        } else if (currentUids.none { it in survivingUids }) {
+        val originalKeys = originalWindows.map { it.removalKey() }
+        val currentKeys = currentWindows.map { it.removalKey() }
+        val survivingKeys = originalKeys.filterNot { it in removedKeys }.toHashSet()
+        if (survivingKeys.isEmpty()) {
+            if (currentKeys.isNotEmpty()) return false
+        } else if (currentKeys.none { it in survivingKeys }) {
             return false
         }
 
-        val restoredUids = restoreOrder(originalUids, currentUids)
-        val restoredShuffleUids =
-            restoreOrder(originalShuffleUids, player.currentTimeline.shuffleUids())
-        val removedWindows = originalWindows.filter { it.uid in removedUids }.associateBy { it.uid }
+        val restoredKeys = restoreQueueOrder(originalKeys, currentKeys, removedKeys)
+        val currentKeysByUid = currentWindows.associate { it.uid to it.removalKey() }
+        val currentShuffleKeys =
+            player.currentTimeline.shuffleUids().mapNotNull(currentKeysByUid::get)
+        val restoredShuffleKeys = restoreQueueOrder(originalShuffleKeys, currentShuffleKeys, removedKeys)
+        val removedWindows = originalWindows.filter { it.removalKey() in removedKeys }.associateBy { it.removalKey() }
         var index = 0
-        while (index < restoredUids.size) {
-            if (restoredUids[index] !in removedUids) {
+        while (index < restoredKeys.size) {
+            if (restoredKeys[index] !in removedKeys) {
                 index++
                 continue
             }
             val insertionIndex = index
             val items = buildList {
-                while (index < restoredUids.size && restoredUids[index] in removedUids) {
-                    add(removedWindows.getValue(restoredUids[index]).mediaItem)
+                while (index < restoredKeys.size && restoredKeys[index] in removedKeys) {
+                    add(removedWindows.getValue(restoredKeys[index]).mediaItem)
                     index++
                 }
             }
             player.addMediaItems(insertionIndex, items)
         }
 
-        if (player is ExoPlayer) {
-            val restoredIndices = restoredUids.withIndex().associate { it.value to it.index }
-            player.setShuffleOrder(
+        val exoPlayer = when (player) {
+            is ExoPlayer -> player
+            is SwappableLocalPlayer -> player.exoPlayer
+            else -> null
+        }
+        if (exoPlayer != null) {
+            val restoredIndices = restoredKeys.withIndex().associate { it.value to it.index }
+            exoPlayer.setShuffleOrder(
                 DefaultShuffleOrder(
-                    buildRestoredShuffleOrderIndices(restoredShuffleUids.map(restoredIndices::getValue)),
+                    buildRestoredShuffleOrderIndices(restoredShuffleKeys.map(restoredIndices::getValue)),
                     System.currentTimeMillis(),
                 ),
             )
@@ -67,44 +109,19 @@ internal class QueueRemoval private constructor(
         return true
     }
 
-    private fun restoreOrder(originalOrder: List<Any>, currentOrder: List<Any>): List<Any> {
-        val currentUids = currentOrder.toHashSet()
-        val before = mutableMapOf<Any, List<Any>>()
-        var pending = mutableListOf<Any>()
-        var lastSurvivingUid: Any? = null
-        originalOrder.forEach { uid ->
-            if (uid in removedUids) {
-                pending.add(uid)
-            } else if (uid in currentUids) {
-                if (pending.isNotEmpty()) {
-                    before[uid] = pending
-                    pending = mutableListOf()
-                }
-                lastSurvivingUid = uid
-            }
-        }
-        return buildList(currentOrder.size + removedUids.size) {
-            if (lastSurvivingUid == null) addAll(pending)
-            currentOrder.forEach { uid ->
-                before[uid]?.let { addAll(it) }
-                add(uid)
-                if (uid == lastSurvivingUid) addAll(pending)
-            }
-        }
-    }
-
     companion object {
         fun remove(player: Player, windows: List<Timeline.Window>): QueueRemoval? {
             val originalWindows = player.currentTimeline.windows()
-            val requestedUids = windows.mapTo(HashSet()) { it.uid }
-            val removedIndices = originalWindows.indices.filter { originalWindows[it].uid in requestedUids }
+            val requestedKeys = windows.mapTo(HashSet()) { it.removalKey() }
+            val removedIndices = originalWindows.indices.filter { originalWindows[it].removalKey() in requestedKeys }
             if (removedIndices.isEmpty()) return null
 
+            val keysByUid = originalWindows.associate { it.uid to it.removalKey() }
             val removal = QueueRemoval(
                 source = player,
                 originalWindows = originalWindows,
-                originalShuffleUids = player.currentTimeline.shuffleUids(),
-                removedUids = removedIndices.mapTo(HashSet()) { originalWindows[it].uid },
+                originalShuffleKeys = player.currentTimeline.shuffleUids().mapNotNull(keysByUid::get),
+                removedKeys = removedIndices.mapTo(HashSet()) { originalWindows[it].removalKey() },
             )
             removedIndices.asReversed().forEach(player::removeMediaItem)
             return removal
@@ -123,3 +140,5 @@ internal class QueueRemoval private constructor(
         }
     }
 }
+
+private fun Timeline.Window.removalKey(): Any = queueRemovalIdentity(mediaItem.queueEntryId, uid)

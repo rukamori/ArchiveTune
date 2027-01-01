@@ -4533,7 +4533,12 @@ class MusicService :
     }
 
     private fun applyQueueTraversal(queuePlayer: Player, order: List<Any>) {
-        if (queuePlayer !is ExoPlayer || !queuePlayer.shuffleModeEnabled) return
+        val exoPlayer = when (queuePlayer) {
+            is ExoPlayer -> queuePlayer
+            is SwappableLocalPlayer -> queuePlayer.exoPlayer
+            else -> return
+        }
+        if (!exoPlayer.shuffleModeEnabled) return
         val timeline = queuePlayer.currentTimeline
         val indices = (0 until timeline.windowCount).associate { index ->
             timeline.getWindow(index, Timeline.Window()).uid to index
@@ -4541,7 +4546,7 @@ class MusicService :
         val retained = order.mapNotNull(indices::get).distinct()
         val seen = retained.toHashSet()
         val remaining = (0 until timeline.windowCount).filterNot { it in seen }
-        queuePlayer.setShuffleOrder(DefaultShuffleOrder((retained + remaining).toIntArray(), System.currentTimeMillis()))
+        exoPlayer.setShuffleOrder(DefaultShuffleOrder((retained + remaining).toIntArray(), System.currentTimeMillis()))
     }
 
     private fun insertedQueueUids(queuePlayer: Player, items: List<MediaItem>): List<Any> {
@@ -4775,7 +4780,8 @@ class MusicService :
 
     private fun queueEditPlayer(): Player =
         if (player.deviceInfo.playbackType == androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_LOCAL) {
-            localPlayer
+            // Keep queue edits bound to the stable wrapper; crossfade swaps its ExoPlayer delegate.
+            localPlaybackPlayer
         } else {
             player
         }
