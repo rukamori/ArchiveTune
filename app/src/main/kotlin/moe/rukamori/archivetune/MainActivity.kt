@@ -57,6 +57,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1361,6 +1363,7 @@ class MainActivity : ComponentActivity() {
                                     !playerBottomSheetState.isExpandedOrExpanding
                             },
                         )
+                    val librarySelectionBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
                     val libraryScrollBehavior =
                         appBarScrollBehavior(
                             canScroll = {
@@ -1955,7 +1958,11 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 }
 
-                                                TopAppBar(
+                                                if (isLibraryRoute && librarySelectionBar.value != null) {
+                                                    Box(Modifier.background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+                                                        librarySelectionBar.value?.invoke()
+                                                    }
+                                                } else TopAppBar(
                                                     windowInsets =
                                                         WindowInsets.safeDrawing.only(
                                                             (
@@ -2683,6 +2690,7 @@ class MainActivity : ComponentActivity() {
                                             homeScrollConnection = homeScrollBehavior.nestedScrollConnection,
                                             searchScrollConnection = searchScrollBehavior.nestedScrollConnection,
                                             libraryScrollBehavior = libraryScrollBehavior,
+                                            librarySelectionBar = librarySelectionBar,
                                         )
                                     }
                                 }

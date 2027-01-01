@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,6 +105,7 @@ internal val LibraryPullToRefreshIndicatorOffset = 0.dp
 fun LibraryScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
+    selectionBar: MutableState<(@Composable () -> Unit)?>,
 ) {
     val defaultFilter by rememberEnumPreference(ChipSortTypeKey, LibraryFilter.LIBRARY)
     val database = LocalDatabase.current
@@ -270,7 +272,7 @@ fun LibraryScreen(
                         }
 
                         LibraryFilter.SONGS -> {
-                            LibrarySongsScreen(navController = navController)
+                            LibrarySongsScreen(navController = navController, selectionBar = selectionBar, isCurrentPage = currentFilter == LibraryFilter.SONGS)
                         }
 
                         LibraryFilter.ARTISTS -> {
@@ -283,12 +285,14 @@ fun LibraryScreen(
                     }
                 }
 
-                LibrarySectionTabs(
-                    filters = libraryFilters,
-                    selectedFilter = currentFilter,
-                    state = tabListState,
-                    onSelect = { filter -> selectFilter(filter) },
-                )
+                if (selectionBar.value == null) {
+                    LibrarySectionTabs(
+                        filters = libraryFilters,
+                        selectedFilter = currentFilter,
+                        state = tabListState,
+                        onSelect = { filter -> selectFilter(filter) },
+                    )
+                }
             }
         }
     }
