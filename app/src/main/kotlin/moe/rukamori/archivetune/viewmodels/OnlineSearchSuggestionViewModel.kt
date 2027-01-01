@@ -35,6 +35,7 @@ import moe.rukamori.archivetune.innertube.models.filterExplicit
 import moe.rukamori.archivetune.innertube.models.filterVideo
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.getAsync
+import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
 
@@ -123,6 +124,7 @@ class OnlineSearchSuggestionViewModel
                         },
                         onFailure = { throwable ->
                             if (throwable is CancellationException) throw throwable
+                            Timber.tag(LogTag).w(throwable, "Search suggestion request failed")
                             RemoteSuggestions(
                                 status =
                                     if (throwable is IOException) {
@@ -164,6 +166,7 @@ class OnlineSearchSuggestionViewModel
 
         private companion object {
             const val MaxMatchingHistory = 3
+            const val LogTag = "SearchSuggestions"
         }
     }
 

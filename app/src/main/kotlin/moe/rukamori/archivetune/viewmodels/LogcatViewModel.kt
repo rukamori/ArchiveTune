@@ -102,6 +102,22 @@ sealed interface LogcatEffect {
     ) : LogcatEffect
 }
 
+internal fun List<LogcatRecord>.toUiEntries(expandedIds: Set<String>): LogcatUiEntries {
+    val timestampFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault())
+    return LogcatUiEntries.from(
+        map { entry ->
+            LogcatUiEntry(
+                id = entry.id,
+                timestamp = timestampFormat.format(Date(entry.time)),
+                level = entry.level,
+                tag = entry.tag,
+                message = entry.message,
+                isExpanded = entry.id in expandedIds,
+            )
+        },
+    )
+}
+
 @HiltViewModel
 class LogcatViewModel
     @Inject
@@ -324,22 +340,6 @@ class LogcatViewModel
                 }
             val recordsById = records.value.associateBy(LogcatRecord::id)
             return visibleEntries.mapNotNull { entry -> recordsById[entry.id] }
-        }
-
-        private fun List<LogcatRecord>.toUiEntries(expandedIds: Set<String>): LogcatUiEntries {
-            val timestampFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault())
-            return LogcatUiEntries.from(
-                map { entry ->
-                    LogcatUiEntry(
-                        id = entry.id,
-                        timestamp = timestampFormat.format(Date(entry.time)),
-                        level = entry.level,
-                        tag = entry.tag,
-                        message = entry.message,
-                        isExpanded = entry.id in expandedIds,
-                    )
-                },
-            )
         }
 
         private sealed interface LoadState {

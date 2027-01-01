@@ -33,4 +33,16 @@
     <string name="drive_backup_not_found">This backup is no longer available in Google Drive.</string>
     <string name="drive_backup_storage_error">Not enough storage, or the backup exceeds the supported size.</string>
     <string name="drive_backup_failed">The Google Drive operation failed. Please try again.</string>
+    <string name="floating_log_open">Open floating log window</string>
+    <string name="floating_log_minimize">Minimize floating log</string>
+    <string name="floating_log_expand">Expand floating log</string>
+    <string name="floating_log_resize">Resize floating log</string>
+    <string name="floating_log_channel_name">Floating debug log</string>
+    <string name="floating_log_notification_text">Debug logs are shown over other apps</string>
+    <string name="floating_log_permission_required">Allow display over other apps to use the floating log window</string>
+    <string name="floating_log_unavailable">Floating windows are not available on this device</string>
+    <plurals name="floating_log_error_count">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
+    </plurals>
 </resources>

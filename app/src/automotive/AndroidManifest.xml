@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:node="remove" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
 
     <application>
         <meta-data
@@ -46,6 +47,7 @@
 
         <service android:name=".musicrecognition.MusicRecognitionTileService" tools:node="remove" />
         <service android:name=".musicrecognition.FloatingMusicRecognitionService" tools:node="remove" />
+        <service android:name=".logcat.floating.FloatingLogService" tools:node="remove" />
         <service android:name=".aod.AodModeTileService" tools:node="remove" />
         <service android:name=".aod.AodDreamService" tools:node="remove" />
 

@@ -217,6 +217,7 @@ private fun LogcatScreenContent(
         topBar = {
             LogcatTopBar(
                 model = model,
+                snackbarHostState = snackbarHostState,
                 onNavigateBack = onNavigateBack,
                 onNavigateBackLongClick = onNavigateBackLongClick,
                 onTogglePaused = onTogglePaused,
@@ -321,6 +322,7 @@ private fun LogcatScreenContent(
 @Composable
 private fun LogcatTopBar(
     model: LogcatUiModel?,
+    snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
     onNavigateBackLongClick: () -> Unit,
     onTogglePaused: () -> Unit,
@@ -357,6 +359,7 @@ private fun LogcatTopBar(
             }
         },
         actions = {
+            FloatingLogAction(snackbarHostState = snackbarHostState)
             IconButton(
                 onClick = onTogglePaused,
                 enabled = model != null,
@@ -471,26 +474,10 @@ private fun LogcatLogContent(
             },
         )
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LogcatLevel.entries.forEach { level ->
-                FilterChip(
-                    selected = level in model.selectedLevels,
-                    onClick = { onToggleLevel(level) },
-                    label = {
-                        Text(stringResource(level.labelResId))
-                    },
-                    leadingIcon = {
-                        LogcatLevelBadge(level = level)
-                    },
-                )
-            }
-        }
+        LogcatLevelFilters(
+            selectedLevels = model.selectedLevels,
+            onToggleLevel = onToggleLevel,
+        )
 
         if (entries.isEmpty()) {
             LogcatEmptyState(
@@ -529,7 +516,35 @@ private fun LogcatLogContent(
 }
 
 @Composable
-private fun LogcatEntryItem(
+internal fun LogcatLevelFilters(
+    selectedLevels: Set<LogcatLevel>,
+    onToggleLevel: (LogcatLevel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LogcatLevel.entries.forEach { level ->
+            FilterChip(
+                selected = level in selectedLevels,
+                onClick = { onToggleLevel(level) },
+                label = {
+                    Text(stringResource(level.labelResId))
+                },
+                leadingIcon = {
+                    LogcatLevelBadge(level = level)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun LogcatEntryItem(
     entry: LogcatUiEntry,
     index: Int,
     count: Int,
@@ -603,7 +618,7 @@ private fun LogcatLevelBadge(level: LogcatLevel) {
 }
 
 @Composable
-private fun LogcatEmptyState(modifier: Modifier = Modifier) {
+internal fun LogcatEmptyState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -629,7 +644,7 @@ private fun LogcatEmptyState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LogcatErrorState(
+internal fun LogcatErrorState(
     message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
