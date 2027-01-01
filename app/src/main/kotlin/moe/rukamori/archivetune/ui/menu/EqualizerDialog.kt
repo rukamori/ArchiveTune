@@ -112,6 +112,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.equalizer.EqualizerControlMode
 import moe.rukamori.archivetune.equalizer.EqualizerTone
 import moe.rukamori.archivetune.viewmodels.AutoEqViewModel
+import moe.rukamori.archivetune.viewmodels.EngineEffectsViewModel
 import moe.rukamori.archivetune.viewmodels.EqualizerEffect
 import moe.rukamori.archivetune.viewmodels.EqualizerPresetUiModel
 import moe.rukamori.archivetune.viewmodels.EqualizerProfileUiModel
@@ -159,8 +160,10 @@ fun EqualizerDialog(
     openSystemEqualizer: () -> Unit,
     viewModel: EqualizerViewModel = hiltViewModel(),
     autoEqViewModel: AutoEqViewModel = hiltViewModel(),
+    engineEffectsViewModel: EngineEffectsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val engineEffects by engineEffectsViewModel.state.collectAsStateWithLifecycle()
     val autoEqCard by autoEqViewModel.card.collectAsStateWithLifecycle()
     val autoEqPicker by autoEqViewModel.picker.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -197,6 +200,10 @@ fun EqualizerDialog(
 
     LaunchedEffect(autoEqViewModel, context) {
         autoEqViewModel.failures.collect { messageResId -> snackbarHostState.showSnackbar(context.getString(messageResId)) }
+    }
+
+    LaunchedEffect(engineEffectsViewModel, context) {
+        engineEffectsViewModel.failures.collect { messageResId -> snackbarHostState.showSnackbar(context.getString(messageResId)) }
     }
 
     val actions =
@@ -243,6 +250,16 @@ fun EqualizerDialog(
             snackbarHostState = snackbarHostState,
             onDismiss = onDismiss,
             actions = actions,
+            engineSection = { modifier ->
+                EngineEffectsSection(
+                    state = engineEffects,
+                    onEnabledChange = engineEffectsViewModel::setEnabled,
+                    onValueChange = engineEffectsViewModel::updateValueDraft,
+                    onValueChangeFinished = engineEffectsViewModel::commitValue,
+                    onReverbRoomChange = engineEffectsViewModel::setReverbRoom,
+                    modifier = modifier,
+                )
+            },
             autoEqSection = { modifier ->
                 AutoEqCard(
                     state = autoEqCard,
@@ -275,6 +292,7 @@ private fun EqualizerScreen(
     onDismiss: () -> Unit,
     actions: EqualizerActions,
     autoEqSection: @Composable (Modifier) -> Unit,
+    engineSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -343,6 +361,7 @@ private fun EqualizerScreen(
                         contentPadding = contentPadding,
                         actions = actions,
                         autoEqSection = autoEqSection,
+                        engineSection = engineSection,
                     )
                 }
             }
@@ -375,6 +394,7 @@ private fun EqualizerContent(
     contentPadding: PaddingValues,
     actions: EqualizerActions,
     autoEqSection: @Composable (Modifier) -> Unit,
+    engineSection: @Composable (Modifier) -> Unit,
 ) {
     val choreography = remember { EqualizerEntranceChoreography() }
     var activeBand by remember { mutableStateOf<Int?>(null) }
@@ -383,9 +403,9 @@ private fun EqualizerContent(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth >= ExpandedLayoutMinWidth) {
-            ExpandedEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection)
+            ExpandedEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection, engineSection)
         } else {
-            CompactEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection)
+            CompactEqualizerLayout(model, contentPadding, actions, choreography, activeBand, onBandActiveChange, autoEqSection, engineSection)
         }
     }
 }
@@ -399,6 +419,7 @@ private fun CompactEqualizerLayout(
     activeBand: Int?,
     onBandActiveChange: (Int, Boolean) -> Unit,
     autoEqSection: @Composable (Modifier) -> Unit,
+    engineSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val advanced = model.controlMode == EqualizerControlMode.ADVANCED
@@ -448,6 +469,13 @@ private fun CompactEqualizerLayout(
                         .equalizerEntrance(choreography, "effects", 0),
                 )
             }
+            item(key = "engine", contentType = "engine") {
+                engineSection(
+                    itemModifier
+                        .animateItem(fadeInSpec = motion.defaultEffectsSpec(), placementSpec = motion.defaultSpatialSpec(), fadeOutSpec = motion.fastEffectsSpec())
+                        .equalizerEntrance(choreography, "engine", 1),
+                )
+            }
             item(key = "signal", contentType = "signal") {
                 SignalSection(
                     model,
@@ -479,6 +507,7 @@ private fun ExpandedEqualizerLayout(
     activeBand: Int?,
     onBandActiveChange: (Int, Boolean) -> Unit,
     autoEqSection: @Composable (Modifier) -> Unit,
+    engineSection: @Composable (Modifier) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     val columnPadding =
@@ -518,6 +547,7 @@ private fun ExpandedEqualizerLayout(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     EffectsSection(model, actions, Modifier.fillMaxWidth())
+                    engineSection(Modifier.fillMaxWidth())
                     SignalSection(model, actions, Modifier.fillMaxWidth())
                     ProfilesSection(model, actions, Modifier.fillMaxWidth())
                 }
@@ -1063,7 +1093,7 @@ private fun SignalSection(
 }
 
 @Composable
-private fun EffectTile(
+internal fun EffectTile(
     iconRes: Int,
     title: String,
     description: String,
@@ -1078,6 +1108,9 @@ private fun EffectTile(
     onValueChange: (Int) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    dragStep: Int = 10,
+    keyStep: Int = 50,
+    resetLabelRes: Int = R.string.eq_reset_to_zero,
 ) {
     val motion = MaterialTheme.motionScheme
     val faderEnabled = controlsEnabled && checked
@@ -1134,9 +1167,10 @@ private fun EffectTile(
                     bipolar = bipolar,
                     onValueChange = onValueChange,
                     onValueChangeFinished = onValueChangeFinished,
-                    keyStep = 50,
+                    dragStep = dragStep,
+                    keyStep = keyStep,
                     resetValue = if (bipolar) 0 else null,
-                    resetLabel = if (bipolar) stringResource(R.string.eq_reset_to_zero) else null,
+                    resetLabel = if (bipolar) stringResource(resetLabelRes) else null,
                     modifier = Modifier.weight(1f).height(HorizontalFaderHeight),
                 )
                 Text(
@@ -1350,7 +1384,7 @@ private fun ProfileActionCard(
 }
 
 @Composable
-private fun SectionHeading(
+internal fun SectionHeading(
     title: String,
     supporting: String,
     modifier: Modifier = Modifier,

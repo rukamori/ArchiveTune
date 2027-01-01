@@ -504,8 +504,10 @@ internal fun EqualizerResponseCurve(
             color = curveColor,
             style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
+        val showAllPoints = size.width / count >= 16.dp.toPx()
         points.forEachIndexed { index, point ->
             val emphasis = highlights[index].value.coerceAtLeast(0f)
+            if (!showAllPoints && emphasis <= 0.01f) return@forEachIndexed
             if (emphasis > 0.01f) {
                 drawCircle(curveColor.copy(alpha = 0.18f * emphasis.coerceAtMost(1f)), 16.dp.toPx() * emphasis, point)
             }

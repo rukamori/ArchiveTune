@@ -15,8 +15,11 @@ import moe.rukamori.archivetune.equalizer.BiquadCoefficients
 import moe.rukamori.archivetune.equalizer.ParametricEqSpec
 import moe.rukamori.archivetune.equalizer.toBiquad
 import java.nio.ByteBuffer
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlin.math.tanh
 
 @OptIn(UnstableApi::class)
 internal class ParametricEqAudioProcessor(
@@ -92,7 +95,14 @@ internal class ParametricEqAudioProcessor(
             z2[state] = biquad.b2 * sample - biquad.a2 * output
             sample = output
         }
-        return sample
+        return if (appliedSpec?.limitPeaks == true) softLimit(sample) else sample
+    }
+
+    private fun softLimit(sample: Double): Double {
+        val magnitude = abs(sample)
+        if (magnitude <= LIMITER_KNEE) return sample
+        val range = 1.0 - LIMITER_KNEE
+        return sign(sample) * (LIMITER_KNEE + range * tanh((magnitude - LIMITER_KNEE) / range))
     }
 
     private fun apply(
@@ -120,5 +130,6 @@ internal class ParametricEqAudioProcessor(
 
     private companion object {
         const val PCM_16_SCALE = 32768.0
+        const val LIMITER_KNEE = 0.9
     }
 }

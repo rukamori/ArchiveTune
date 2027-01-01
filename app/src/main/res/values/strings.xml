@@ -864,6 +864,57 @@
         <item quantity="one">%1$d profile</item>
         <item quantity="other">%1$d profiles</item>
     </plurals>
+
+    <string name="playback_engine_group">Engine</string>
+    <string name="playback_engine">Playback Engine</string>
+    <string name="playback_engine_system">System</string>
+    <string name="playback_engine_system_desc">Android built-in decoders and equalizer</string>
+    <string name="playback_engine_enhanced">Enhanced</string>
+    <string name="playback_engine_enhanced_desc">FFmpeg decoding with broader format support, best quality and extra audio effects.</string>
+    <string name="eq_band_count">EQ Band Count</string>
+    <string name="eq_band_count_desc">More bands = finer tone control, slightly more CPU.</string>
+    <string name="eq_band_count_requires_enhanced">Requires the Enhanced playback engine</string>
+    <string name="audio_offload_unavailable_enhanced">Not available with the Enhanced playback engine</string>
+    <string name="eq_engine_title">Enhanced engine</string>
+    <string name="eq_engine_requires_enhanced">Choose the Enhanced playback engine in player and audio settings to use noise reduction, compression, stereo and reverb effects.</string>
+    <string name="eq_engine_cleanup">Cleanup</string>
+    <string name="eq_engine_cleanup_description">Reduce hiss and low rumble</string>
+    <string name="eq_engine_dynamics">Dynamics and tone</string>
+    <string name="eq_engine_dynamics_description">Even out loudness and add warmth</string>
+    <string name="eq_engine_stereo">Stereo</string>
+    <string name="eq_engine_stereo_description">Shape the left and right image</string>
+    <string name="eq_engine_space">Space</string>
+    <string name="eq_engine_space_description">Add echo and room ambience</string>
+    <string name="eq_engine_noise_reduction">Noise reduction</string>
+    <string name="eq_engine_noise_reduction_description">Softens hiss in quiet passages</string>
+    <string name="eq_engine_rumble_filter">Rumble filter</string>
+    <string name="eq_engine_rumble_filter_description">Cuts frequencies below the selected point</string>
+    <string name="eq_engine_compressor">Compressor</string>
+    <string name="eq_engine_compressor_description">Narrows the gap between quiet and loud</string>
+    <string name="eq_engine_warmth">Warmth</string>
+    <string name="eq_engine_warmth_description">Gentle tube-style saturation</string>
+    <string name="eq_engine_stereo_width">Stereo width</string>
+    <string name="eq_engine_stereo_width_description">Below 100% moves toward mono, above widens</string>
+    <string name="eq_engine_balance">Balance</string>
+    <string name="eq_engine_balance_description">Shifts the sound left or right</string>
+    <string name="eq_engine_balance_left">L %1$d%%</string>
+    <string name="eq_engine_balance_right">R %1$d%%</string>
+    <string name="eq_engine_balance_center">Center</string>
+    <string name="eq_engine_balance_reset">Center the balance</string>
+    <string name="eq_engine_crossfeed">Crossfeed</string>
+    <string name="eq_engine_crossfeed_description">Blends channels for easier headphone listening</string>
+    <string name="eq_engine_echo">Echo</string>
+    <string name="eq_engine_echo_description">Repeats the sound after a short delay</string>
+    <string name="eq_engine_reverb">Reverb</string>
+    <string name="eq_engine_reverb_description">Simulates a space around the music</string>
+    <string name="eq_engine_reverb_room">Room</string>
+    <string name="eq_engine_reverb_hall">Hall</string>
+    <string name="eq_engine_reverb_plate">Plate</string>
+    <string name="eq_engine_reverb_cathedral">Cathedral</string>
+    <plurals name="eq_band_count_value">
+        <item quantity="one">%1$d band</item>
+        <item quantity="other">%1$d bands</item>
+    </plurals>
     <string name="storage">Storage</string>
     <string name="smart_trimmer">Smart Trimmer</string>
     <string name="smart_trimmer_description">Smart trimmer dynamically manages the image cache and song cache, pruning old entries to save disk space.</string>

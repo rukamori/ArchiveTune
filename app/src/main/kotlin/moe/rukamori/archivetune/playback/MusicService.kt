@@ -91,7 +91,10 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegAudioRenderer
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaLibraryService
@@ -144,6 +147,16 @@ import moe.rukamori.archivetune.constants.AudioOffload
 import moe.rukamori.archivetune.constants.AutoEqEnabledKey
 import moe.rukamori.archivetune.constants.AutoEqProfileJsonKey
 import moe.rukamori.archivetune.constants.AutoEqToneKey
+import moe.rukamori.archivetune.constants.EngineEffectsJsonKey
+import moe.rukamori.archivetune.constants.EqualizerBandCount
+import moe.rukamori.archivetune.equalizer.EngineEffectsSettings
+import moe.rukamori.archivetune.equalizer.decodeEngineEffects
+import moe.rukamori.archivetune.constants.EqualizerBandCountKey
+import moe.rukamori.archivetune.constants.PlaybackEngine
+import moe.rukamori.archivetune.constants.PlaybackEngineKey
+import moe.rukamori.archivetune.equalizer.graphicEqSpec
+import moe.rukamori.archivetune.equalizer.mergeEqSpecs
+import moe.rukamori.archivetune.equalizer.toCapabilities
 import moe.rukamori.archivetune.constants.AudioQuality
 import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.AutoDownloadOnLikeKey
@@ -893,6 +906,14 @@ class MusicService :
     @Volatile
     private var parametricEqSpec: ParametricEqSpec? = null
 
+    @Volatile
+    private var engineEffects: EngineEffectsSettings? = null
+
+    @Volatile
+    private var playbackEngine = PlaybackEngine.SYSTEM
+    private var softwareEqBandCount: EqualizerBandCount? = null
+    private var deviceEqCapabilities: EqCapabilities? = null
+
     private var audioEffectsSessionId: Int? = null
     private var audioEffectsInitializationJob: Job? = null
     private var equalizer: Equalizer? = null
@@ -1299,6 +1320,12 @@ class MusicService :
             driver = dataStore[UsbBitPerfectDriverKey].toEnum(UsbBitPerfectDriver.ANDROID),
             allowFixedVolume = dataStore.get(UsbBitPerfectFixedVolumeKey, false),
         )
+        playbackEngine = dataStore[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM)
+        softwareEqBandCount =
+            dataStore[EqualizerBandCountKey]
+                .toEnum(EqualizerBandCount.TEN)
+                .takeIf { playbackEngine == PlaybackEngine.ENHANCED }
+        publishEqCapabilities()
         localPlaybackPlayer =
             SwappableLocalPlayer(
                 buildLocalExoPlayer().apply {
@@ -1500,10 +1527,13 @@ class MusicService :
             val offload = prefs[AudioOffload] ?: false
             val crossfadePrefEnabled = prefs[CrossfadeEnabledKey] ?: false
             val autoEqActive = (prefs[AutoEqEnabledKey] ?: false) && prefs[AutoEqProfileJsonKey] != null
+            val enhancedEngine = prefs[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM) == PlaybackEngine.ENHANCED
             withContext(Dispatchers.Main) {
                 player.repeatMode = repeatMode
                 playerVolume.value = volume
-                updateAudioOffload(offload && !crossfadePrefEnabled && !autoEqActive && !bitPerfectOutput.dacClaimed.value)
+                updateAudioOffload(
+                    offload && !crossfadePrefEnabled && !autoEqActive && !enhancedEngine && !bitPerfectOutput.dacClaimed.value,
+                )
             }
         }
 
@@ -1663,9 +1693,10 @@ class MusicService :
             dataStore.data.map { it[AudioOffload] ?: false },
             dataStore.data.map { it[CrossfadeEnabledKey] ?: false },
             dataStore.data.map { (it[AutoEqEnabledKey] ?: false) && it[AutoEqProfileJsonKey] != null },
+            dataStore.data.map { it[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM) == PlaybackEngine.ENHANCED },
             bitPerfectOutput.dacClaimed,
-        ) { offloadEnabled, crossfadeEnabled, autoEqActive, dacClaimed ->
-            offloadEnabled && !crossfadeEnabled && !autoEqActive && !dacClaimed
+        ) { offloadEnabled, crossfadeEnabled, autoEqActive, enhancedEngine, dacClaimed ->
+            offloadEnabled && !crossfadeEnabled && !autoEqActive && !enhancedEngine && !dacClaimed
         }.distinctUntilChanged()
             .collectLatest(scope) { effectiveOffload ->
                 updateAudioOffload(effectiveOffload)
@@ -1726,10 +1757,48 @@ class MusicService :
             }
 
         dataStore.data
-            .map { Triple(it[AutoEqEnabledKey] ?: false, it[AutoEqProfileJsonKey], it[AutoEqToneKey]) }
-            .distinctUntilChanged()
-            .collectLatest(scope) { (enabled, profile, tone) ->
-                parametricEqSpec = decodeAutoEqSettings(enabled, profile, tone).activeSpec()
+            .map { prefs ->
+                prefs[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM) to
+                    prefs[EqualizerBandCountKey].toEnum(EqualizerBandCount.TEN)
+            }.distinctUntilChanged()
+            .collectLatest(scope) { (engine, bandCount) ->
+                applyPlaybackEngine(engine, bandCount)
+            }
+
+        combine(
+            dataStore.data
+                .map { Triple(it[AutoEqEnabledKey] ?: false, it[AutoEqProfileJsonKey], it[AutoEqToneKey]) }
+                .distinctUntilChanged(),
+            dataStore.data
+                .map(::readEqSettingsFromPrefs)
+                .distinctUntilChanged(),
+            dataStore.data
+                .map { prefs ->
+                    prefs[EqualizerBandCountKey]
+                        .toEnum(EqualizerBandCount.TEN)
+                        .takeIf { prefs[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM) == PlaybackEngine.ENHANCED }
+                }.distinctUntilChanged(),
+        ) { (enabled, profile, tone), settings, bandCount ->
+            mergeEqSpecs(
+                headphone = decodeAutoEqSettings(enabled, profile, tone).activeSpec(),
+                graphic = bandCount?.let { graphicEqSpec(settings, it) },
+            )
+        }.flowOn(Dispatchers.Default)
+            .collectLatest(scope) { spec ->
+                parametricEqSpec = spec
+            }
+
+        dataStore.data
+            .map { prefs ->
+                prefs[EngineEffectsJsonKey].takeIf {
+                    (prefs[EqualizerEnabledKey] ?: false) &&
+                        prefs[PlaybackEngineKey].toEnum(PlaybackEngine.SYSTEM) == PlaybackEngine.ENHANCED
+                }
+            }.distinctUntilChanged()
+            .map { raw -> decodeEngineEffects(raw).takeIf { it.hasActiveEffect } }
+            .flowOn(Dispatchers.Default)
+            .collectLatest(scope) { settings ->
+                engineEffects = settings
             }
 
         dataStore.data
@@ -3140,7 +3209,7 @@ class MusicService :
             .setMediaSourceFactory(createMediaSourceFactory())
             .setRenderersFactory(createRenderersFactory(smartMixProcessor))
             .setLoadControl(createPrimaryLoadControl())
-            .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
+            .setTrackSelector(ReselectableTrackSelector(this, SafeTrackSelectionFactory()))
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setAudioAttributes(
@@ -6783,8 +6852,31 @@ class MusicService :
                 centerFreqHz = center,
                 systemPresets = presets,
             )
+        deviceEqCapabilities = capabilities
+        publishEqCapabilities()
+    }
+
+    private fun publishEqCapabilities() {
+        val capabilities =
+            softwareEqBandCount?.toCapabilities(deviceEqCapabilities?.systemPresets.orEmpty())
+                ?: deviceEqCapabilities
         eqCapabilities.value = capabilities
-        equalizerPlaybackController.updateCapabilities(capabilities)
+        if (!isServiceDestroyed) equalizerPlaybackController.updateCapabilities(capabilities)
+    }
+
+    private fun applyPlaybackEngine(
+        engine: PlaybackEngine,
+        bandCount: EqualizerBandCount,
+    ) {
+        val engineChanged = engine != playbackEngine
+        playbackEngine = engine
+        softwareEqBandCount = bandCount.takeIf { engine == PlaybackEngine.ENHANCED }
+        publishEqCapabilities()
+        applyEqSettingsToEffects(desiredEqSettings.value)
+        if (!engineChanged) return
+        cancelCrossfade(resetVolume = true)
+        (localPlayer.trackSelector as? ReselectableTrackSelector)?.reselect()
+        if (crossfadeEnabled && crossfadeDurationMs > 0L) scheduleCrossfade()
     }
 
     private fun releaseAudioEffectInstances() {
@@ -6809,8 +6901,8 @@ class MusicService :
         bassBoost = null
         virtualizer = null
         loudnessEnhancer = null
-        eqCapabilities.value = null
-        equalizerPlaybackController.updateCapabilities(null)
+        deviceEqCapabilities = null
+        publishEqCapabilities()
     }
 
     private fun releaseAudioEffects() {
@@ -6865,7 +6957,8 @@ class MusicService :
 
     private fun applyEqSettingsToEffects(settings: EqSettings) {
         val eq = equalizer ?: return
-        val caps = eqCapabilities.value
+        val caps = deviceEqCapabilities
+        val softwareEq = softwareEqBandCount != null
         val bandCount = caps?.bandCount ?: readAudioEffectValue("equalizer band count") { eq.numberOfBands.toInt() } ?: 0
         val minMb =
             caps?.minBandLevelMb ?: readAudioEffectValue("equalizer minimum band level") { eq.bandLevelRange.getOrNull(0)?.toInt() }
@@ -6874,7 +6967,7 @@ class MusicService :
             caps?.maxBandLevelMb ?: readAudioEffectValue("equalizer maximum band level") { eq.bandLevelRange.getOrNull(1)?.toInt() } ?: 1500
 
         val levels = resampleLevelsByIndex(settings.bandLevelsMb, bandCount)
-        runCatching { eq.enabled = settings.enabled }
+        runCatching { eq.enabled = settings.enabled && !softwareEq }
 
         for (band in 0 until bandCount) {
             val levelMb = levels.getOrNull(band)?.coerceIn(minMb, maxMb) ?: 0
@@ -6895,7 +6988,7 @@ class MusicService :
             val automaticHeadroomMb = -(levels.maxOrNull()?.coerceAtLeast(0) ?: 0)
             val gainMb =
                 when {
-                    settings.autoHeadroomEnabled -> automaticHeadroomMb
+                    settings.autoHeadroomEnabled -> if (softwareEq) 0 else automaticHeadroomMb
                     settings.outputGainEnabled -> settings.outputGainMb.coerceIn(-1500, 1500)
                     else -> 0
                 }
@@ -8725,6 +8818,7 @@ class MusicService :
                             DefaultAudioSink.DefaultAudioProcessorChain(
                                 smartMixProcessor,
                                 ParametricEqAudioProcessor { parametricEqSpec },
+                                EngineEffectsAudioProcessor { engineEffects },
                                 SilenceSkippingAudioProcessor(
                                     1_500_000L,
                                     0.35f,
@@ -8736,6 +8830,34 @@ class MusicService :
                             ),
                         ).build()
                 return BitPerfectRoutingSink(standardSink, BitPerfectAudioSink(bitPerfectOutput))
+            }
+
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                val enhancedRendererIndex = out.size
+                val enhancedRenderer =
+                    GatedRenderer(FfmpegAudioRenderer(eventHandler, eventListener, audioSink)) {
+                        playbackEngine == PlaybackEngine.ENHANCED
+                    }
+                super.buildAudioRenderers(
+                    context,
+                    extensionRendererMode,
+                    mediaCodecSelector,
+                    enableDecoderFallback,
+                    audioSink,
+                    eventHandler,
+                    eventListener,
+                    out,
+                )
+                out.add(enhancedRendererIndex, enhancedRenderer)
             }
         }
 

@@ -18,6 +18,7 @@ import kotlin.math.sqrt
 data class ParametricEqSpec(
     val filters: List<ParametricFilter>,
     val preampDb: Float,
+    val limitPeaks: Boolean = false,
 )
 
 internal class BiquadCoefficients(
@@ -89,7 +90,7 @@ internal fun logFrequencies(count: Int): DoubleArray =
         MIN_AUDIBLE_HZ * (MAX_AUDIBLE_HZ / MIN_AUDIBLE_HZ).pow(index.toDouble() / (count - 1))
     }
 
-private fun peakGainDb(filters: List<ParametricFilter>): Double {
+internal fun peakGainDb(filters: List<ParametricFilter>): Double {
     val biquads = filters.map { it.toBiquad(REFERENCE_SAMPLE_RATE) }
     return logFrequencies(PEAK_SEARCH_POINTS).maxOf { frequency ->
         biquads.sumOf { it.magnitudeDb(frequency, REFERENCE_SAMPLE_RATE) }

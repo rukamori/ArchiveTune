@@ -355,6 +355,22 @@ val PermanentShuffleKey = booleanKey("permanentShuffle")
 val SkipSilenceKey = booleanKey("skipSilence")
 val AudioNormalizationKey = booleanKey("audioNormalization")
 val AudioOffload = booleanKey("audioOffload")
+val PlaybackEngineKey = stringKey("playbackEngine")
+val EqualizerBandCountKey = stringKey("equalizerBandCount")
+val EngineEffectsJsonKey = stringKey("engineEffectsJson")
+
+enum class PlaybackEngine {
+    SYSTEM,
+    ENHANCED,
+}
+
+enum class EqualizerBandCount(
+    val bands: Int,
+) {
+    TEN(10),
+    SIXTEEN(16),
+    THIRTY_TWO(32),
+}
 val UsbBitPerfectKey = booleanKey("usbBitPerfect")
 val UsbBitPerfectDriverKey = stringKey("usbBitPerfectDriver")
 val UsbBitPerfectFixedVolumeKey = booleanKey("usbBitPerfectFixedVolume")

@@ -7,6 +7,7 @@ compose = "1.14.0-alpha03"
 lifecycle = "2.11.1"
 material3 = "1.6.0-alpha03"
 media3 = "1.11.2"
+nextlib = "1.11.1-0.19.0"
 carApp = "1.8.0"
 room = "2.8.5"
 hilt = "2.61"
@@ -93,6 +94,7 @@ media3 = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }
 media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 media3-cast = { module = "androidx.media3:media3-cast", version.ref = "media3" }
+nextlib-media3ext = { module = "io.github.anilbeesetti:nextlib-media3ext", version.ref = "nextlib" }
 car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
 mediarouter = { module = "androidx.mediarouter:mediarouter", version = "1.9.1" }
 

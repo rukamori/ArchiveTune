@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,6 +52,10 @@ import moe.rukamori.archivetune.constants.AutoStartOnBluetoothKey
 import moe.rukamori.archivetune.constants.CrossfadeEnabledKey
 import moe.rukamori.archivetune.constants.DEFAULT_USB_DAC_VOLUME_PERCENT
 import moe.rukamori.archivetune.constants.DeviceMutePlaybackRecoveryVolumeKey
+import moe.rukamori.archivetune.constants.EqualizerBandCount
+import moe.rukamori.archivetune.constants.EqualizerBandCountKey
+import moe.rukamori.archivetune.constants.PlaybackEngine
+import moe.rukamori.archivetune.constants.PlaybackEngineKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderEnabledKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderPackageKey
 import moe.rukamori.archivetune.constants.HISTORY_DURATION_DEFAULT
@@ -77,6 +82,7 @@ import moe.rukamori.archivetune.sponsorblock.DEFAULT_SPONSOR_BLOCK_API_URL
 import moe.rukamori.archivetune.ui.component.ArtistSeparatorsDialog
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.MultiSelectListPreference
 import moe.rukamori.archivetune.ui.component.NumberPickerPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
@@ -193,6 +199,18 @@ fun PlayerSettings(navController: NavController) {
             AudioOffload,
             defaultValue = false,
         )
+    val (playbackEngine, onPlaybackEngineChange) =
+        rememberEnumPreference(
+            PlaybackEngineKey,
+            defaultValue = PlaybackEngine.SYSTEM,
+        )
+    val (equalizerBandCount, onEqualizerBandCountChange) =
+        rememberEnumPreference(
+            EqualizerBandCountKey,
+            defaultValue = EqualizerBandCount.TEN,
+        )
+    val enhancedEngine = playbackEngine == PlaybackEngine.ENHANCED
+    val audioOffloadActive = audioOffload && !enhancedEngine
     val (usbBitPerfect, onUsbBitPerfectChange) =
         rememberPreference(
             UsbBitPerfectKey,
@@ -420,7 +438,7 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.fast_forward), null) },
                         checked = skipSilence,
                         onCheckedChange = onSkipSilenceChange,
-                        isEnabled = !audioOffload,
+                        isEnabled = !audioOffloadActive,
                     )
                 }
 
@@ -436,9 +454,13 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.audio_offload)) },
-                        description = stringResource(R.string.audio_offload_desc),
+                        description =
+                            stringResource(
+                                if (enhancedEngine) R.string.audio_offload_unavailable_enhanced else R.string.audio_offload_desc,
+                            ),
                         icon = { Icon(painterResource(R.drawable.speed), null) },
-                        checked = audioOffload,
+                        checked = audioOffloadActive,
+                        isEnabled = !enhancedEngine,
                         onCheckedChange = { enabled ->
                             onAudioOffloadChange(enabled)
                             if (enabled) {
@@ -558,6 +580,45 @@ fun PlayerSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.bluetooth), null) },
                         checked = autoStartOnBluetooth,
                         onCheckedChange = onAutoStartOnBluetoothChange,
+                    )
+                }
+            }
+
+            PreferenceGroup(title = stringResource(R.string.playback_engine_group)) {
+                item {
+                    ListPreference(
+                        title = { Text(stringResource(R.string.playback_engine)) },
+                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        selectedValue = playbackEngine,
+                        values = PlaybackEngine.entries,
+                        valueText = {
+                            when (it) {
+                                PlaybackEngine.SYSTEM -> stringResource(R.string.playback_engine_system)
+                                PlaybackEngine.ENHANCED -> stringResource(R.string.playback_engine_enhanced)
+                            }
+                        },
+                        valueDescription = {
+                            when (it) {
+                                PlaybackEngine.SYSTEM -> stringResource(R.string.playback_engine_system_desc)
+                                PlaybackEngine.ENHANCED -> stringResource(R.string.playback_engine_enhanced_desc)
+                            }
+                        },
+                        onValueSelected = onPlaybackEngineChange,
+                    )
+                }
+
+                item {
+                    EnumListPreference(
+                        title = { Text(stringResource(R.string.eq_band_count)) },
+                        description =
+                            stringResource(
+                                if (enhancedEngine) R.string.eq_band_count_desc else R.string.eq_band_count_requires_enhanced,
+                            ),
+                        icon = { Icon(painterResource(R.drawable.equalizer), null) },
+                        selectedValue = equalizerBandCount,
+                        onValueSelected = onEqualizerBandCountChange,
+                        valueText = { pluralStringResource(R.plurals.eq_band_count_value, it.bands, it.bands) },
+                        isEnabled = enhancedEngine,
                     )
                 }
             }
