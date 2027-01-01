@@ -271,7 +271,6 @@ fun OnlineSearchResult(
             navController = navController,
         )
 
-    val topResults = viewModel.summaryPage?.summaries?.firstOrNull()?.items.orEmpty()
     val allModeSections by remember(viewModel, searchSort) {
         derivedStateOf {
             SearchFilterOptions.drop(1).mapNotNull { option ->
@@ -282,6 +281,9 @@ fun OnlineSearchResult(
                     ?.let { items -> option to viewModel.sortedItems(items, searchSort) }
             }
         }
+    }
+    val topResults by remember(viewModel, searchSort) {
+        derivedStateOf { viewModel.topResults(allModeSections.map { it.second }) }
     }
     val allModeLeadingItem: Any? =
         when {
