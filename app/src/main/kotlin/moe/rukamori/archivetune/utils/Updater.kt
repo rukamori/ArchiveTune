@@ -424,31 +424,19 @@ object Updater {
             commits
         }
 
-    fun getLatestDownloadUrl(): String {
-        if (!isUpdaterDistribution) {
-            return ""
-        }
+    fun getLatestDownloadUrl(): String = getLatestDownloadUrl(latestReleaseTag, latestReleaseDownloadUrl)
 
-        if (!canDownloadUpdatesDirectly) {
-            return "$stableReleaseBaseUrl/latest"
-        }
-
-        val artifactName = stableReleaseArtifactName()
-        latestReleaseDownloadUrl?.let { return it }
-        val tag = latestReleaseTag
-        if (tag != null) {
-            return "$stableReleaseBaseUrl/download/$tag/$artifactName"
-        }
-        return "$stableReleaseBaseUrl/latest/download/$artifactName"
-    }
+    internal fun getLatestDownloadUrl(tag: String?, downloadUrl: String?): String =
+        if (isUpdaterDistribution) resolveDownloadUrl(tag, downloadUrl) else ""
 
     internal fun getReleaseDownloadUrl(release: ReleaseInfo): String =
-        if (canDownloadUpdatesDirectly) {
-            release.downloadUrl
-                ?: "$stableReleaseBaseUrl/download/${Uri.encode(release.tagName)}/${stableReleaseArtifactName()}"
-        } else {
-            release.htmlUrl.takeIf { it.startsWith("$stableReleaseBaseUrl/tag/") }
-                ?: getReleasePageUrl(getReleaseVersionName(release))
+        resolveDownloadUrl(release.tagName, release.downloadUrl)
+
+    private fun resolveDownloadUrl(tag: String?, downloadUrl: String?): String =
+        when {
+            canDownloadUpdatesDirectly && !downloadUrl.isNullOrBlank() -> downloadUrl
+            !tag.isNullOrBlank() -> "$stableReleaseBaseUrl/tag/${java.net.URLEncoder.encode(tag, "UTF-8").replace("+", "%20")}"
+            else -> "$stableReleaseBaseUrl/latest"
         }
 
     suspend fun getAllReleases(
