@@ -281,10 +281,10 @@ private fun LastFmSettingsSuccess(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.lastfm_api_credentials)) },
                 description =
-                    if (model.apiKeyOverride.isBlank() && model.secretOverride.isBlank()) {
-                        stringResource(R.string.lastfm_api_credentials_default)
-                    } else {
+                    if (model.apiKeyOverride.isNotBlank() && model.secretOverride.isNotBlank()) {
                         stringResource(R.string.lastfm_api_credentials_custom)
+                    } else {
+                        stringResource(R.string.lastfm_api_credentials_default)
                     },
                 icon = { Icon(painterResource(R.drawable.token), null) },
                 onClick = onOpenServiceEditor,

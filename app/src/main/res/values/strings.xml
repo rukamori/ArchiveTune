@@ -945,7 +945,7 @@
     <string name="lastfm_api_credentials">API credentials</string>
     <string name="lastfm_api_credentials_default">Using default credentials</string>
     <string name="lastfm_api_credentials_custom">Using custom credentials</string>
-    <string name="lastfm_api_credentials_hint">Leave credentials blank for compatible services that accept arbitrary API keys and shared secrets.</string>
+    <string name="lastfm_api_credentials_hint">Enter your own Last.fm API key and shared secret, or leave blank to use the app\'s built-in credentials.</string>
     <string name="lastfm_api_key_override">API key</string>
     <string name="lastfm_secret_override">Shared secret</string>
     <string name="lastfm_endpoint_invalid">Enter a valid HTTP or HTTPS endpoint.</string>

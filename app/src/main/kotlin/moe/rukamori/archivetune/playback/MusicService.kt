@@ -1755,7 +1755,7 @@ class MusicService :
                             scrobbleDelayPercent = delayPercent,
                             scrobbleDelaySeconds = delaySeconds,
                         )
-                    scrobbleManager?.useNowPlaying = dataStore.get(LastFMUseNowPlaying, false)
+                    scrobbleManager?.useNowPlaying = dataStore.get(LastFMUseNowPlaying, true)
                 } else if (!shouldEnable && scrobbleManager != null) {
                     scrobbleManager?.destroy()
                     scrobbleManager = null
@@ -1763,7 +1763,7 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[LastFMUseNowPlaying] ?: false }
+            .map { it[LastFMUseNowPlaying] ?: true }
             .distinctUntilChanged()
             .collectLatest(scope) {
                 scrobbleManager?.useNowPlaying = it
