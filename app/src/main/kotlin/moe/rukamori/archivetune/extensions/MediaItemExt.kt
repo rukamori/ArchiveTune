@@ -73,6 +73,7 @@ fun Song.toMediaItem() =
                 .setDiscNumber(song.discNumber)
                 .setReleaseYear(song.year)
                 .setIsPlayable(true)
+                .setIsBrowsable(false)
                 .setMediaType(if (song.isPodcast) MEDIA_TYPE_PODCAST_EPISODE else MEDIA_TYPE_MUSIC)
                 .setExtras(
                     Bundle().apply {
@@ -104,6 +105,7 @@ fun SongItem.toMediaItem() =
                     },
                 ).setAlbumTitle(album?.name)
                 .setIsPlayable(true)
+                .setIsBrowsable(false)
                 .setMediaType(MEDIA_TYPE_MUSIC)
                 .setExtras(
                     Bundle().apply {
