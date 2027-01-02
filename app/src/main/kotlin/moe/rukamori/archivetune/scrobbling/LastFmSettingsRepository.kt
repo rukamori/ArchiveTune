@@ -118,7 +118,7 @@ data class LastFmServiceConfig(
             val endpointValid = provider != LastFmProvider.CUSTOM || normalizedCustomEndpoint != null
             val apiKey =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultApiKey
+                    LastFmProvider.LASTFM -> apiKeyOverride.ifBlank { defaultApiKey }
 
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
@@ -126,7 +126,7 @@ data class LastFmServiceConfig(
                 }
             val secret =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultSecret
+                    LastFmProvider.LASTFM -> secretOverride.ifBlank { defaultSecret }
 
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
@@ -178,6 +178,8 @@ class LastFmSettingsRepository
                     context.dataStore.edit { preferences ->
                         preferences[LastFMUsernameKey] = authentication.session.name
                         preferences[LastFMSessionKey] = authentication.session.key
+                        preferences[EnableLastFMScrobblingKey] = true
+                        preferences[LastFMUseNowPlaying] = true
                     }
                     LastFM.sessionKey = authentication.session.key
                 }
@@ -222,7 +224,7 @@ class LastFmSettingsRepository
                 if (changed) {
                     clearSession(preferences)
                     preferences[EnableLastFMScrobblingKey] = false
-                    preferences[LastFMUseNowPlaying] = false
+                    preferences[LastFMUseNowPlaying] = true
                 }
 
                 nextConfig = LastFmServiceConfig.fromPreferences(preferences)
@@ -235,9 +237,6 @@ class LastFmSettingsRepository
         suspend fun setScrobblingEnabled(enabled: Boolean) {
             context.dataStore.edit { preferences ->
                 preferences[EnableLastFMScrobblingKey] = enabled
-                if (!enabled) {
-                    preferences[LastFMUseNowPlaying] = false
-                }
             }
         }
 
@@ -272,7 +271,7 @@ class LastFmSettingsRepository
                 username = preferences[LastFMUsernameKey].orEmpty(),
                 sessionKey = preferences[LastFMSessionKey].orEmpty(),
                 scrobblingEnabled = preferences[EnableLastFMScrobblingKey] ?: false,
-                nowPlayingEnabled = preferences[LastFMUseNowPlaying] ?: false,
+                nowPlayingEnabled = preferences[LastFMUseNowPlaying] ?: true,
                 minTrackDurationSeconds = preferences[ScrobbleMinSongDurationKey] ?: LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION,
                 scrobbleDelayPercent = preferences[ScrobbleDelayPercentKey] ?: LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT,
                 scrobbleDelaySeconds = preferences[ScrobbleDelaySecondsKey] ?: LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS,
